@@ -1,0 +1,5 @@
+edge-tts>=7.0,<8
+Pillow>=11,<13
+groq>=0.15,<2
+google-api-python-client>=2.160,<3
+google-auth>=2.35,<3
