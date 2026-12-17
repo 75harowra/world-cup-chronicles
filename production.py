@@ -232,7 +232,13 @@ def archive_frame(ep,scene,i,part,photo=None,credit=None):
                     'Lionel Messi 2010.jpg':'MESSI, 2010',
                     'Zinedine zidane wcf 2006.jpg':'ZIDANE, 2006',
                     'WM06 Portugal-France Penalty.jpg':'ZIDANE, 2006',
-                    'Italy vs France 2006.jpg':'ITALY vs FRANCE, 2006'}
+                    'Italy vs France 2006.jpg':'ITALY vs FRANCE, 2006',
+                    'Zinedine zidane wcf 2006-edit.jpg':'ZIDANE, 2006',
+                    'Zinedine Zidane by Tasnim 04.jpg':'ZIDANE, 2017',
+                    'Zinedine Zidane 2015 (cropped).jpg':'ZIDANE, 2015',
+                    'Zinedine zidane 2005.jpg':'ZIDANE, 2005',
+                    'Soccer City Stadium, Johannesburg, South Africa Detail.jpg':'JOHANNESBURG, 2009',
+                    'Orlando Stadium inside view.jpg':'JOHANNESBURG, 2008'}
             archive_label=labels.get(credit['file'],archive_label)
         label_font=font(23,True)
         d.rounded_rectangle((63,50,93+round(d.textlength(archive_label,font=label_font)),99),radius=8,fill=(16,18,20))
@@ -274,9 +280,45 @@ def viewer_question(ep,scene,photo=None):
     d.text((W//2,795),'COMMENT YOUR ANSWER BELOW',font=font(36,True),fill=BG,anchor='mm')
     return img
 
+def intro_editorial(scene,i,part):
+    """Original, truthful graphic alternatives for two specific archive gaps."""
+    img=Image.new('RGB',(W,H),BG); d=ImageDraw.Draw(img)
+    # Subtle football pitch diagram; no simulated match image.
+    line=(39,55,66)
+    d.rectangle((95,110,W-95,920),outline=line,width=4)
+    d.line((W//2,110,W//2,920),fill=line,width=3)
+    d.ellipse((W//2-180,335,W//2+180,695),outline=line,width=3)
+    d.rectangle((95,335,385,695),outline=line,width=3)
+    d.rectangle((W-385,335,W-95,695),outline=line,width=3)
+    d.text((W//2,170),'WORLD CUP CHRONICLES',font=font(31,True),fill=GOLD,anchor='mm')
+    if i==5:
+        # Distinct chapter cards rather than an invented portrait or frozen blank slide.
+        d.text((W//2,300),'ZINEDINE ZIDANE',font=font(66,True),fill=WHITE,anchor='mm')
+        year,detail=[('1998','FRANCE WINS ITS FIRST WORLD CUP'),
+                     ('1998','TWO GOALS IN THE FINAL'),
+                     ('2006','A DRAMATIC FINAL CHAPTER')][part-1]
+        d.text((W//2,510),year,font=font(170,True),fill=GOLD,anchor='mm')
+        d.text((W//2,725),detail,font=font(43,True),fill=WHITE,anchor='mm')
+    else:
+        d.text((W//2,290),'THE WORLD CUP EVOLVES',font=font(64,True),fill=WHITE,anchor='mm')
+        points=[('1930','URUGUAY'),('2002','ASIA'),('2010','AFRICA'),('2026','THREE HOSTS')]
+        xs=[300,740,1180,1620]
+        d.line((xs[0],520,xs[-1],520),fill=GOLD,width=5)
+        for n,((year,place),x) in enumerate(zip(points,xs)):
+            active=n<=(1 if part==1 else 2 if part==2 else 3)
+            col=GOLD if active else MUTED
+            d.ellipse((x-13,507,x+13,533),fill=col)
+            d.text((x,445),year,font=font(58,True),fill=col,anchor='mm')
+            d.text((x,592),place,font=font(32,True),fill=WHITE if active else MUTED,anchor='mm')
+        d.text((W//2,760),'A GLOBAL FOOTBALL JOURNEY',font=font(42,True),fill=WHITE,anchor='mm')
+    d.text((W//2,876),'HISTORICAL GRAPHIC',font=font(22),fill=MUTED,anchor='mm')
+    return img
+
 def graphic(ep,scene,i,part,photo=None,credit=None):
     if i==SCENES and scene.get('question') and (ep['year']=='intro' or part>=2):
         return viewer_question(ep,scene,photo)
+    if ep['year']=='intro' and i in (5,10) and photo is None:
+        return intro_editorial(scene,i,part)
     return archive_frame(ep,scene,i,part,photo,credit)
 
 async def speak(scene,i):
@@ -389,8 +431,17 @@ async def produce(ep):
     credits.sort(key=lambda c:c['scene'])
     write(OUT/'credits.json',credits)
     coverage=sum(bool(x) for x in photos)
-    if ep['year']=='intro' and (not all(photos[i] for i in range(7)) or coverage<10 or len(credits)<11):
-        raise RuntimeError('Intro requires licensed photographs of each legendary player and at least 10 story beats.')
+    graphic_fallbacks=[]
+    if ep['year']=='intro':
+        graphic_fallbacks=[i for i in (5,10) if not photos[i-1]]
+        required_photo_scenes=(1,2,3,4,6,7,8,9,11)
+        missing=[i for i in required_photo_scenes if not photos[i-1]]
+        if missing or coverage<9 or len(credits)<11:
+            raise RuntimeError(f'Intro requires 11 licensed photographs across at least 9 scenes; missing required scenes: {missing}')
+        if graphic_fallbacks:
+            print('Using original historical graphics for scenes without licensed photos:',graphic_fallbacks,flush=True)
+    write(OUT/'visual_coverage.json',{'photo_scenes':[i for i,x in enumerate(photos,1) if x],
+          'original_graphic_scenes':graphic_fallbacks,'closing_question_scene':12,'unique_photos':len(credits)})
     if len(credits)<(12 if ep['year']==1930 else 6) or coverage<(9 if ep['year']==1930 else 5):
         raise RuntimeError('Insufficient distinct licensed historical photographs. Review archive candidates; no unrelated stock substitution.')
     speech=[]
@@ -427,7 +478,7 @@ async def produce(ep):
             print('Licensed music unavailable; voice-only preview:',type(e).__name__,flush=True)
     write(OUT/'music_credit.json',music_credit)
     ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix_inputs,'-filter_complex_threads','2','-filter_complex',f'[0:v]ass={WORK/"captions.ass"}[v];'+audio_filter,'-map','[v]','-map','[a]','-t','240','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','192k','-movflags','+faststart',OUT/'episode.mp4')
-    report=verify(OUT/'episode.mp4');report.update({'production_version':PRODUCTION_VERSION,'unique_archive_photos':len(credits),'scene_photo_coverage':coverage,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
+    report=verify(OUT/'episode.mp4');report.update({'production_version':PRODUCTION_VERSION,'unique_archive_photos':len(credits),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
     with (OUT/'episode.mp4').open('rb') as f: report['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
     report['year']=ep['year'];report['quality_gate_passed']=True;write(OUT/'quality.json',report)
     # Use a readable alternate crop for the thumbnail, with clear episode and archive credit retained.
