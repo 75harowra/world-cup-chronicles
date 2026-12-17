@@ -1,17 +1,17 @@
 # World Cup Chronicles
 
-Independent English-language World Cup history documentaries, in chronological order (1930–2026). Every episode is 240 seconds, 1920 × 1080 at 30 fps. This repository is separate from TrendPulse Global and uses no credentials from it automatically.
+Independent English-language World Cup history documentaries, starting with an introduction, then in chronological order (1930–2026). Every episode is 240 seconds, 1920 × 1080 at 30 fps. This repository is separate from TrendPulse Global and uses no credentials from it automatically.
 
 ## Start with the first preview
 
 1. Open **Actions → World Cup Chronicles - Documentary Production → Run workflow** on `main`.
-2. Choose `preview`, `episode=1930` (or `auto`) and leave `preview_run_id` empty.
+2. Choose `preview`, `episode=intro` (or `auto`) and leave `preview_run_id` empty.
 3. Download `world-cup-preview` from the completed workflow. It includes the MP4, thumbnail, script and factual sources, photo-license credits, description and technical quality report. Review the historical claims, image relevance, licensing and audio before publishing. The images are licensed historical photographs and animated editorial framing, not actual match footage.
-4. Episode 1930 has an original prepared English script; the first preview needs no Groq, Pixabay or YouTube credentials. Edge TTS and Wikimedia may rate-limit or change availability; the job fails rather than substituting unrelated stock images. The preview system is not a promise of cinematic broadcast-match footage.
+4. The introduction (EP01) and Uruguay 1930 (EP02) have original prepared English scripts; the first preview needs no Groq, Pixabay or YouTube credentials. Edge TTS and Wikimedia may rate-limit or change availability; the job fails rather than substituting unrelated stock images. The preview system is not a promise of cinematic broadcast-match footage.
 
 ## Later episodes
 
-Create a repository Actions secret named `GROQ_API_KEY` for AI-assisted scripts based on the edition reference. Review AI-generated facts against the linked historical sources. The catalog contains 23 editions; `auto` selects the earliest edition not recorded as uploaded. No schedule is enabled. Creating another preview does not advance the sequence.
+Create a repository Actions secret named `GROQ_API_KEY` for AI-assisted scripts based on the edition reference. Review AI-generated facts against the linked historical sources. The catalog contains 23 tournament editions plus introduction; `auto` selects the earliest edition not recorded as uploaded. No schedule is enabled. Creating another preview does not advance the sequence.
 
 ## YouTube (after approving a preview)
 
@@ -19,8 +19,8 @@ Create **World Cup Chronicles** as a separate YouTube channel. Use credentials a
 
 ## Sources and visuals
 
-FIFA tournament archive and tournament reference pages provide the edition data. The initial script cites additional FIFA articles. Later AI-assisted scripts use a supplementary historical reference and require review. The editor uses the Commons API to check license metadata, requires unique historical photos, records author, license, source page and any technical resize, and rejects unavailable or unsupported licenses. Version 2 uses large archival photos and compact factual lower-thirds, paced to natural English narration (Christopher Neural). The previous synthetic music loop is removed for clarity. Sources are checked at runtime; unavailable assets are not replaced with unrelated footage. V2 previews must be reviewed before publishing; V1 previews are blocked. No copyrighted broadcast clips are downloaded. The description includes photo attribution and source links; manually check any additional attribution requirements. This project is not affiliated with FIFA.
+FIFA tournament archive and tournament reference pages provide the edition data. The initial script cites additional FIFA articles. Later AI-assisted scripts use a supplementary historical reference and require review. The editor uses the Commons API to check license metadata, requires unique historical photos, records author, license, source page and any technical resize, and rejects unavailable or unsupported licenses. Version 3 uses large archival photographs, a natural English narrator (Guy Neural), readable subtitles and a distinct closing viewer question for every episode. Questions must be spoken, displayed, and included in the description. The introduction uses a quiet licensed soundtrack if downloadable, otherwise a voice-only preview; review music availability in quality.json. Sources are checked at runtime; unavailable assets are not replaced with unrelated footage. V3 previews must be reviewed before publishing; V1/V2 previews are blocked (episode numbering changed). No copyrighted broadcast clips are downloaded. The description includes photo attribution and source links; manually check any additional attribution requirements. This project is not affiliated with FIFA.
 
 ## Local smoke test (no network)
 
-Install FFmpeg, DejaVu fonts and Python dependencies. `python production.py --episode 1930 --smoke` tests a short graphic render, not live archive / voice generation. A complete preview is verified by ffprobe for final resolution, duration and audio stream. Actual visual and narration quality still require human review.
+Install FFmpeg, DejaVu fonts and Python dependencies. `python production.py --episode intro --smoke` tests a short graphic render, not live archive / voice generation. A complete preview is verified by ffprobe for final resolution, duration and audio stream. Actual visual and narration quality still require human review.

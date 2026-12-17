@@ -1,25 +1,191 @@
 [
-  {"year":1930,"host":"Uruguay","winner":"Uruguay","runner_up":"Argentina","result":"4–2","angle":"The birth of the World Cup"},
-  {"year":1934,"host":"Italy","winner":"Italy","runner_up":"Czechoslovakia","result":"2–1 (extra time)","angle":"The first European tournament"},
-  {"year":1938,"host":"France","winner":"Italy","runner_up":"Hungary","result":"4–2","angle":"Italy retains the trophy"},
-  {"year":1950,"host":"Brazil","winner":"Uruguay","runner_up":"Brazil","result":"2–1 (decisive final-round match)","angle":"The Maracanazo"},
-  {"year":1954,"host":"Switzerland","winner":"West Germany","runner_up":"Hungary","result":"3–2","angle":"The Miracle of Bern"},
-  {"year":1958,"host":"Sweden","winner":"Brazil","runner_up":"Sweden","result":"5–2","angle":"Brazil's first title and Pelé's arrival"},
-  {"year":1962,"host":"Chile","winner":"Brazil","runner_up":"Czechoslovakia","result":"3–1","angle":"Brazil defends its crown"},
-  {"year":1966,"host":"England","winner":"England","runner_up":"West Germany","result":"4–2 (extra time)","angle":"England wins at home"},
-  {"year":1970,"host":"Mexico","winner":"Brazil","runner_up":"Italy","result":"4–1","angle":"Brazil's third title"},
-  {"year":1974,"host":"West Germany","winner":"West Germany","runner_up":"Netherlands","result":"2–1","angle":"The hosts face the Dutch"},
-  {"year":1978,"host":"Argentina","winner":"Argentina","runner_up":"Netherlands","result":"3–1 (extra time)","angle":"Argentina's first title"},
-  {"year":1982,"host":"Spain","winner":"Italy","runner_up":"West Germany","result":"3–1","angle":"Italy's return to the top"},
-  {"year":1986,"host":"Mexico","winner":"Argentina","runner_up":"West Germany","result":"3–2","angle":"Argentina's second crown"},
-  {"year":1990,"host":"Italy","winner":"West Germany","runner_up":"Argentina","result":"1–0","angle":"A final rematch"},
-  {"year":1994,"host":"United States","winner":"Brazil","runner_up":"Italy","result":"0–0; 3–2 penalties","angle":"The first final decided by penalties"},
-  {"year":1998,"host":"France","winner":"France","runner_up":"Brazil","result":"3–0","angle":"France's home triumph"},
-  {"year":2002,"host":"South Korea and Japan","winner":"Brazil","runner_up":"Germany","result":"2–0","angle":"The first tournament in Asia"},
-  {"year":2006,"host":"Germany","winner":"Italy","runner_up":"France","result":"1–1; 5–3 penalties","angle":"Italy's fourth title"},
-  {"year":2010,"host":"South Africa","winner":"Spain","runner_up":"Netherlands","result":"1–0 (extra time)","angle":"The first African tournament"},
-  {"year":2014,"host":"Brazil","winner":"Germany","runner_up":"Argentina","result":"1–0 (extra time)","angle":"Germany's fourth title"},
-  {"year":2018,"host":"Russia","winner":"France","runner_up":"Croatia","result":"4–2","angle":"France's second title"},
-  {"year":2022,"host":"Qatar","winner":"Argentina","runner_up":"France","result":"3–3; 4–2 penalties","angle":"Argentina's third title"},
-  {"year":2026,"host":"Canada, Mexico and United States","winner":"Spain","runner_up":"Argentina","result":"1–0 (extra time)","angle":"The first 48-team tournament"}
+  {
+    "year": "intro",
+    "host": "The world",
+    "angle": "The World Cup: The Greatest Story in Football"
+  },
+  {
+    "year": 1930,
+    "host": "Uruguay",
+    "winner": "Uruguay",
+    "runner_up": "Argentina",
+    "result": "4–2",
+    "angle": "The birth of the World Cup"
+  },
+  {
+    "year": 1934,
+    "host": "Italy",
+    "winner": "Italy",
+    "runner_up": "Czechoslovakia",
+    "result": "2–1 (extra time)",
+    "angle": "The first European tournament"
+  },
+  {
+    "year": 1938,
+    "host": "France",
+    "winner": "Italy",
+    "runner_up": "Hungary",
+    "result": "4–2",
+    "angle": "Italy retains the trophy"
+  },
+  {
+    "year": 1950,
+    "host": "Brazil",
+    "winner": "Uruguay",
+    "runner_up": "Brazil",
+    "result": "2–1 (decisive final-round match)",
+    "angle": "The Maracanazo"
+  },
+  {
+    "year": 1954,
+    "host": "Switzerland",
+    "winner": "West Germany",
+    "runner_up": "Hungary",
+    "result": "3–2",
+    "angle": "The Miracle of Bern"
+  },
+  {
+    "year": 1958,
+    "host": "Sweden",
+    "winner": "Brazil",
+    "runner_up": "Sweden",
+    "result": "5–2",
+    "angle": "Brazil's first title and Pelé's arrival"
+  },
+  {
+    "year": 1962,
+    "host": "Chile",
+    "winner": "Brazil",
+    "runner_up": "Czechoslovakia",
+    "result": "3–1",
+    "angle": "Brazil defends its crown"
+  },
+  {
+    "year": 1966,
+    "host": "England",
+    "winner": "England",
+    "runner_up": "West Germany",
+    "result": "4–2 (extra time)",
+    "angle": "England wins at home"
+  },
+  {
+    "year": 1970,
+    "host": "Mexico",
+    "winner": "Brazil",
+    "runner_up": "Italy",
+    "result": "4–1",
+    "angle": "Brazil's third title"
+  },
+  {
+    "year": 1974,
+    "host": "West Germany",
+    "winner": "West Germany",
+    "runner_up": "Netherlands",
+    "result": "2–1",
+    "angle": "The hosts face the Dutch"
+  },
+  {
+    "year": 1978,
+    "host": "Argentina",
+    "winner": "Argentina",
+    "runner_up": "Netherlands",
+    "result": "3–1 (extra time)",
+    "angle": "Argentina's first title"
+  },
+  {
+    "year": 1982,
+    "host": "Spain",
+    "winner": "Italy",
+    "runner_up": "West Germany",
+    "result": "3–1",
+    "angle": "Italy's return to the top"
+  },
+  {
+    "year": 1986,
+    "host": "Mexico",
+    "winner": "Argentina",
+    "runner_up": "West Germany",
+    "result": "3–2",
+    "angle": "Argentina's second crown"
+  },
+  {
+    "year": 1990,
+    "host": "Italy",
+    "winner": "West Germany",
+    "runner_up": "Argentina",
+    "result": "1–0",
+    "angle": "A final rematch"
+  },
+  {
+    "year": 1994,
+    "host": "United States",
+    "winner": "Brazil",
+    "runner_up": "Italy",
+    "result": "0–0; 3–2 penalties",
+    "angle": "The first final decided by penalties"
+  },
+  {
+    "year": 1998,
+    "host": "France",
+    "winner": "France",
+    "runner_up": "Brazil",
+    "result": "3–0",
+    "angle": "France's home triumph"
+  },
+  {
+    "year": 2002,
+    "host": "South Korea and Japan",
+    "winner": "Brazil",
+    "runner_up": "Germany",
+    "result": "2–0",
+    "angle": "The first tournament in Asia"
+  },
+  {
+    "year": 2006,
+    "host": "Germany",
+    "winner": "Italy",
+    "runner_up": "France",
+    "result": "1–1; 5–3 penalties",
+    "angle": "Italy's fourth title"
+  },
+  {
+    "year": 2010,
+    "host": "South Africa",
+    "winner": "Spain",
+    "runner_up": "Netherlands",
+    "result": "1–0 (extra time)",
+    "angle": "The first African tournament"
+  },
+  {
+    "year": 2014,
+    "host": "Brazil",
+    "winner": "Germany",
+    "runner_up": "Argentina",
+    "result": "1–0 (extra time)",
+    "angle": "Germany's fourth title"
+  },
+  {
+    "year": 2018,
+    "host": "Russia",
+    "winner": "France",
+    "runner_up": "Croatia",
+    "result": "4–2",
+    "angle": "France's second title"
+  },
+  {
+    "year": 2022,
+    "host": "Qatar",
+    "winner": "Argentina",
+    "runner_up": "France",
+    "result": "3–3; 4–2 penalties",
+    "angle": "Argentina's third title"
+  },
+  {
+    "year": 2026,
+    "host": "Canada, Mexico and United States",
+    "winner": "Spain",
+    "runner_up": "Argentina",
+    "result": "1–0 (extra time)",
+    "angle": "The first 48-team tournament"
+  }
 ]

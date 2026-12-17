@@ -33,8 +33,8 @@ def main():
     if os.getenv('UPLOAD_CHECK_ONLY')=='1':
         print('New World Cup Chronicles channel connection verified.');return
     video=OUT/'episode.mp4'; metadata=json.loads((OUT/'metadata.json').read_text());quality=json.loads((OUT/'quality.json').read_text());credits=json.loads((OUT/'credits.json').read_text())
-    if quality.get('production_version') != 2:
-        raise RuntimeError('Old preview rejected: generate and review a new V2 film first')
+    if quality.get('production_version') != 3:
+        raise RuntimeError('Old preview rejected: generate and review a new V3 film first')
     actual=verify(video)
     with video.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
     if digest!=quality['sha256'] or not quality.get('quality_gate_passed') or not quality.get('captions_added') or quality.get('year')!=metadata['year']:
@@ -42,7 +42,10 @@ def main():
     ep=next_episode('auto')
     if ep['year']!=metadata['year'] or ep['number']!=metadata['episode']:
         raise RuntimeError('Publish the next chronological episode first')
-    if len(credits)<(6 if ep['year']==1930 else 4): raise RuntimeError('Missing source credits')
+    if len(credits)<(11 if ep['year']=='intro' else 6 if ep['year']==1930 else 4): raise RuntimeError('Missing source credits')
+    question=metadata.get('question','')
+    if not question or question!=quality.get('viewer_question') or question not in metadata['description']:
+        raise RuntimeError('Missing or inconsistent viewer question; regenerate preview')
     title=metadata['title'];description=metadata['description']
     marker=f'World Cup Chronicles EP{metadata["episode"]:02d}'
     if not title.startswith(marker) or len(title)>100 or len(description.encode('utf-8'))>5000:
@@ -64,7 +67,7 @@ def main():
         status,response=request.next_chunk(num_retries=2)
         if status:print('Uploading',round(status.progress()*100),'%',flush=True)
     video_id=response['id']; privacy=response.get('status',{}).get('privacyStatus','unknown')
-    history=ROOT/'upload_history.json'; records=json.loads(history.read_text()); records[str(ep['year'])]={'video_id':video_id,'title':title,'privacy':privacy,'preview_sha256':digest,'published_at':datetime.now(timezone.utc).isoformat()};write(history,records)
+    history=ROOT/'upload_history.json'; records=json.loads(history.read_text()); records[str(ep['year'])]={'video_id':video_id,'title':title,'privacy':privacy,'preview_sha256':digest,'question':question,'published_at':datetime.now(timezone.utc).isoformat()};write(history,records)
     print('YouTube video:',f'https://youtu.be/{video_id}', 'privacy:',privacy,flush=True)
     try: youtube.thumbnails().set(videoId=video_id,media_body=MediaFileUpload(str(OUT/'thumbnail.jpg'),mimetype='image/jpeg')).execute()
     except Exception as e: print('Thumbnail warning:',type(e).__name__)
