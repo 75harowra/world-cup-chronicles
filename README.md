@@ -6,7 +6,7 @@ Independent English-language World Cup history documentaries, in chronological o
 
 1. Open **Actions → World Cup Chronicles - Documentary Production → Run workflow** on `main`.
 2. Choose `preview`, `episode=1930` (or `auto`) and leave `preview_run_id` empty.
-3. Download `world-cup-preview` from the completed workflow. It includes the MP4, thumbnail, script and factual sources, photo-license credits, description and technical quality report. Review the historical claims, image relevance, licensing and audio before publishing. The images are licensed historical photographs and moving editorial graphics, not actual match footage.
+3. Download `world-cup-preview` from the completed workflow. It includes the MP4, thumbnail, script and factual sources, photo-license credits, description and technical quality report. Review the historical claims, image relevance, licensing and audio before publishing. The images are licensed historical photographs and animated editorial framing, not actual match footage.
 4. Episode 1930 has an original prepared English script; the first preview needs no Groq, Pixabay or YouTube credentials. Edge TTS and Wikimedia may rate-limit or change availability; the job fails rather than substituting unrelated stock images. The preview system is not a promise of cinematic broadcast-match footage.
 
 ## Later episodes
@@ -19,7 +19,7 @@ Create **World Cup Chronicles** as a separate YouTube channel. Use credentials a
 
 ## Sources and visuals
 
-FIFA tournament archive and tournament reference pages provide the edition data. The initial script cites additional FIFA articles. Later AI-assisted scripts use a supplementary historical reference and require review. The editor uses the Commons API to check license metadata, requires unique historical photos, records author, license, source page and any technical resize, and rejects unavailable or unsupported licenses. Photo panels preserve the uncropped image. All remaining score graphics and the quiet background musical pad are generated originally by this project. No copyrighted broadcast clips are downloaded. The description includes photo attribution and source links; manually check any additional attribution requirements. This project is not affiliated with FIFA.
+FIFA tournament archive and tournament reference pages provide the edition data. The initial script cites additional FIFA articles. Later AI-assisted scripts use a supplementary historical reference and require review. The editor uses the Commons API to check license metadata, requires unique historical photos, records author, license, source page and any technical resize, and rejects unavailable or unsupported licenses. Version 2 uses large archival photos and compact factual lower-thirds, paced to natural English narration (Christopher Neural). The previous synthetic music loop is removed for clarity. Sources are checked at runtime; unavailable assets are not replaced with unrelated footage. V2 previews must be reviewed before publishing; V1 previews are blocked. No copyrighted broadcast clips are downloaded. The description includes photo attribution and source links; manually check any additional attribution requirements. This project is not affiliated with FIFA.
 
 ## Local smoke test (no network)
 
