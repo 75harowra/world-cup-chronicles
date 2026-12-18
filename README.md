@@ -25,3 +25,6 @@ FIFA tournament archive and tournament reference pages provide the edition data.
 
 Install FFmpeg, DejaVu fonts and Python dependencies. `python production.py --episode intro --smoke` tests a short graphic render, not live archive / voice generation. A complete preview is verified by ffprobe for final resolution, duration and audio stream. Actual visual and narration quality still require human review.
 
+
+## V5 introduction editorial pass
+Subtitles are 72 px (up from 55 px, about 31%). Opening candidates are named stadium photographs, not arbitrary redirected files. Portugal national-team candidates replace the Ronaldo club image. Canonical title checks and perceptual hashes reject substitutions and near duplicates. Each introduction photo appears in at most one cut; original factual graphics fill uncovered cuts. Optional contextual footage still requires a supported reusable license. `shot_plan.json` records actual edits, `credits.json` records license/source details and `quality.json` reports rendered unique photos. Preview remains manual; publication requires a reviewed V5 artifact.

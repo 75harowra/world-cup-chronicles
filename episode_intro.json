@@ -4,10 +4,19 @@
     "fact": "WORLD CUP CHRONICLES",
     "narration": "One goal can unite an entire nation. One final can define a generation. From the first champions in Uruguay to the biggest stadiums on Earth, the World Cup has created unforgettable moments. This is World Cup Chronicles, and this is where our journey begins.",
     "files": [
+      "Brazil and Croatia match at the FIFA World Cup (2014-06-12; fans) 16.jpg",
+      "Maracanã Stadium Panorama.jpg",
+      "Maracanã 2014 e.jpg",
+      "Maracanã 2014.jpg",
       "Panorama Maracaná Stadium - 140713--jikatu (14642972856).jpg",
       "Stadion Rio De Janeiro Wm 2014 (125066459).jpeg"
     ],
-    "video_query": "2014 World Cup Maracana stadium crowd"
+    "video_query": "2014 World Cup Maracana stadium crowd",
+    "editorial_beats": [
+      "ONE GAME. ONE WORLD.",
+      "A STORY ACROSS GENERATIONS",
+      "THE JOURNEY BEGINS"
+    ]
   },
   {
     "heading": "Where it all began",
@@ -18,6 +27,11 @@
       "Uruguay national football team 1930.jpg",
       "Uruguay argentina final.jpg",
       "Jugadores argentinos montevideo.jpg"
+    ],
+    "editorial_beats": [
+      "13 TEAMS",
+      "URUGUAY vs ARGENTINA",
+      "MONTEVIDEO, 1930"
     ]
   },
   {
@@ -29,6 +43,11 @@
       "Pelé jump 1958.jpg",
       "Brasil - 1958.jpg",
       "Brazil national team 1970.jpg"
+    ],
+    "editorial_beats": [
+      "17 YEARS OLD",
+      "BRAZIL, 1958",
+      "THREE WORLD CUP TITLES"
     ]
   },
   {
@@ -39,7 +58,12 @@
       "Maradona as Coach 2010.jpg",
       "Diego Maradona 2010.jpg"
     ],
-    "query": "1986 World Cup Diego Maradona Argentina"
+    "query": "1986 World Cup Diego Maradona Argentina",
+    "editorial_beats": [
+      "MEXICO, 1986",
+      "ARGENTINA'S CAPTAIN",
+      "A TOURNAMENT STILL DEBATED"
+    ]
   },
   {
     "heading": "The elegance of Zidane",
@@ -48,8 +72,12 @@
     "files": [
       "Zinedine zidane wcf 2006.jpg",
       "WM06 Portugal-France Penalty.jpg",
-      "Italy vs France 2006.jpg",
-      "Zinedine zidane wcf 2006-edit.jpg"
+      "Italy vs France 2006.jpg"
+    ],
+    "editorial_beats": [
+      "FRANCE, 1998",
+      "TWO GOALS IN THE FINAL",
+      "2006: THE FINAL CHAPTER"
     ]
   },
   {
@@ -57,8 +85,15 @@
     "fact": "CRISTIANO RONALDO / PORTUGAL",
     "narration": "Cristiano Ronaldo carried Portugal's ambitions through successive World Cups. For every generation of supporters, there are players who seem to redefine the limits of dedication and belief. We will examine the great personalities, the expectations they faced, and the unforgettable moments that made them icons.",
     "files": [
+      "Cristiano Ronaldo (L), Sergio Romero (R) – Portugal vs. Argentina, 9th February 2011 (1).jpg",
       "FIFA World Cup 2010 Portugal Brazil.jpg",
-      "Cristiano Ronaldo 2013.jpg"
+      "Cristiano Ronaldo Euro2012 training 01.jpg",
+      "Cristiano Ronaldo Euro2012 training 03.jpg"
+    ],
+    "editorial_beats": [
+      "PORTUGAL",
+      "SUCCESSIVE WORLD CUPS",
+      "DEDICATION AND BELIEF"
     ]
   },
   {
@@ -68,6 +103,11 @@
     "files": [
       "Argentina 3-3 Francia - Copa Mundial 2022 - Argentina campeón.jpg",
       "Lionel Messi 2010.jpg"
+    ],
+    "editorial_beats": [
+      "QATAR, 2022",
+      "ARGENTINA vs FRANCE",
+      "THE DREAM FULFILLED"
     ]
   },
   {
@@ -78,6 +118,11 @@
       "FIFA World Cup 2010 Ghana Germany.jpg",
       "England germany entering pitch.jpg",
       "Miroslav Klose 2014.jpg"
+    ],
+    "editorial_beats": [
+      "FAMOUS RIVALRIES",
+      "UNEXPECTED HEROES",
+      "BEYOND THE FINAL WHISTLE"
     ]
   },
   {
@@ -87,9 +132,15 @@
     "files": [
       "World Cup Mexico Fan (4708153185).jpg",
       "World Cup USA Fans (4718751412).jpg",
-      "Brazil fans watch World Cup quarterfinal (14572930201).jpg"
+      "Brazil fans watch World Cup quarterfinal (14572930201).jpg",
+      "Brazil fans watch World Cup quarterfinal (14572929121).jpg"
     ],
-    "video_query": "2014 World Cup Brazil fans crowd"
+    "video_query": "2014 World Cup Brazil fans crowd",
+    "editorial_beats": [
+      "CITY SQUARES",
+      "THE TRAVELLING SUPPORTERS",
+      "A GAME SHARED BY NATIONS"
+    ]
   },
   {
     "heading": "The tournament evolves",
@@ -100,6 +151,11 @@
       "Flickr - Shine 2010 - 2010 World Cup good news - Kick-off concert.jpg",
       "Soccer City Stadium, Johannesburg, South Africa Detail.jpg",
       "FIFA World Cup 2010 Ghana Germany.jpg"
+    ],
+    "editorial_beats": [
+      "1930: URUGUAY",
+      "2002: ASIA / 2010: AFRICA",
+      "2026: THREE HOSTS"
     ]
   },
   {
@@ -112,6 +168,11 @@
       "Uruguay argentina final.jpg",
       "Uruguay celebra argentina.jpg",
       "Estadio Centenario 1930.jpg"
+    ],
+    "editorial_beats": [
+      "THE FIRST WORLD CUP",
+      "MEET THE ORIGINAL CHAMPIONS",
+      "NEXT: URUGUAY 1930"
     ]
   },
   {
@@ -119,6 +180,11 @@
     "fact": "COMMENT YOUR CHOICE BELOW",
     "narration": "Now it is your turn. Who is the greatest football player of all time? Pelé, Maradona, Zidane, Cristiano Ronaldo, Lionel Messi, or someone else? Write your choice in the comments and tell us why. Join the conversation, and we will see you in the next chapter.",
     "files": [],
-    "question": "Who is the greatest football player of all time?"
+    "question": "Who is the greatest football player of all time?",
+    "editorial_beats": [
+      "PELÉ • MARADONA • ZIDANE",
+      "RONALDO • MESSI • YOUR CHOICE",
+      "TELL US WHY"
+    ]
   }
 ]
