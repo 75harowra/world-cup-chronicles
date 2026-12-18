@@ -2,12 +2,12 @@
   {
     "heading": "The greatest story in football",
     "fact": "WORLD CUP CHRONICLES",
-    "narration": "For ninety minutes, the world can stand still. A stadium becomes the center of an entire nation's hopes. One pass, one save, one goal can change the way a generation remembers the game. This is World Cup Chronicles, and this is where our journey begins.",
+    "narration": "One goal can unite an entire nation. One final can define a generation. From the first champions in Uruguay to the biggest stadiums on Earth, the World Cup has created unforgettable moments. This is World Cup Chronicles, and this is where our journey begins.",
     "files": [
       "Panorama Maracaná Stadium - 140713--jikatu (14642972856).jpg",
-      "Stadion Rio De Janeiro Wm 2014 (125066459).jpeg",
-      "World Cup final audience (4787382850).jpg"
-    ]
+      "Stadion Rio De Janeiro Wm 2014 (125066459).jpeg"
+    ],
+    "video_query": "2014 World Cup Maracana stadium crowd"
   },
   {
     "heading": "Where it all began",
@@ -37,9 +37,9 @@
     "narration": "Then came Diego Maradona. In Mexico in nineteen eighty-six, Argentina's captain delivered a tournament that supporters still debate today. We will explore the extraordinary plays, the controversy, and the weight of national expectation that made that summer one of the most memorable chapters in football history.",
     "files": [
       "Maradona as Coach 2010.jpg",
-      "Argentina2-greece0-celebration2010.jpg",
       "Diego Maradona 2010.jpg"
-    ]
+    ],
+    "query": "1986 World Cup Diego Maradona Argentina"
   },
   {
     "heading": "The elegance of Zidane",
@@ -49,12 +49,7 @@
       "Zinedine zidane wcf 2006.jpg",
       "WM06 Portugal-France Penalty.jpg",
       "Italy vs France 2006.jpg",
-      "Zinedine zidane wcf 2006-edit.jpg",
-      "Zinedine Zidane by Tasnim 04.jpg",
-      "Zinedine Zidane 2015 (cropped).jpg",
-      "Zinedine zidane 2005.jpg",
-      "Zinedine Zidane.png",
-      "Z5 zidane - voyages provence.jpg"
+      "Zinedine zidane wcf 2006-edit.jpg"
     ]
   },
   {
@@ -62,9 +57,8 @@
     "fact": "CRISTIANO RONALDO / PORTUGAL",
     "narration": "Cristiano Ronaldo carried Portugal's ambitions through successive World Cups. For every generation of supporters, there are players who seem to redefine the limits of dedication and belief. We will examine the great personalities, the expectations they faced, and the unforgettable moments that made them icons.",
     "files": [
-      "Cristiano Ronaldo 2013.jpg",
       "FIFA World Cup 2010 Portugal Brazil.jpg",
-      "Cristiano Ronaldo - Celtic 2008.jpg"
+      "Cristiano Ronaldo 2013.jpg"
     ]
   },
   {
@@ -72,8 +66,8 @@
     "fact": "MESSI / ARGENTINA",
     "narration": "For Lionel Messi, the World Cup journey brought years of expectation before Argentina lifted the trophy in Qatar in twenty twenty-two. A dramatic final against France completed a remarkable chapter. We will revisit the long road to that title, and the team that shared the moment with him.",
     "files": [
-      "Lionel Messi 2010.jpg",
-      "Argentina 3-3 Francia - Copa Mundial 2022 - Argentina campeón.jpg"
+      "Argentina 3-3 Francia - Copa Mundial 2022 - Argentina campeón.jpg",
+      "Lionel Messi 2010.jpg"
     ]
   },
   {
@@ -94,7 +88,8 @@
       "World Cup Mexico Fan (4708153185).jpg",
       "World Cup USA Fans (4718751412).jpg",
       "Brazil fans watch World Cup quarterfinal (14572930201).jpg"
-    ]
+    ],
+    "video_query": "2014 World Cup Brazil fans crowd"
   },
   {
     "heading": "The tournament evolves",
@@ -103,11 +98,7 @@
     "files": [
       "First game of the 2010 FIFA World Cup, South Africa vs Mexico3.jpg",
       "Flickr - Shine 2010 - 2010 World Cup good news - Kick-off concert.jpg",
-      "Aerea2 maracana.jpg",
-      "Soccer Stadium.jpg",
       "Soccer City Stadium, Johannesburg, South Africa Detail.jpg",
-      "Orlando Stadium inside view.jpg",
-      "Orlando Stadium outside.jpg",
       "FIFA World Cup 2010 Ghana Germany.jpg"
     ]
   },

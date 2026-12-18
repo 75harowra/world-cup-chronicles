@@ -33,8 +33,8 @@ def main():
     if os.getenv('UPLOAD_CHECK_ONLY')=='1':
         print('New World Cup Chronicles channel connection verified.');return
     video=OUT/'episode.mp4'; metadata=json.loads((OUT/'metadata.json').read_text());quality=json.loads((OUT/'quality.json').read_text());credits=json.loads((OUT/'credits.json').read_text())
-    if quality.get('production_version') != 3:
-        raise RuntimeError('Old preview rejected: generate and review a new V3 film first')
+    if quality.get('production_version') != 4:
+        raise RuntimeError('Old preview rejected: generate and review a new V4 film first')
     actual=verify(video)
     with video.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
     if digest!=quality['sha256'] or not quality.get('quality_gate_passed') or not quality.get('captions_added') or quality.get('year')!=metadata['year']:
@@ -74,3 +74,4 @@ def main():
     if privacy!='public':print('WARNING: API did not report public visibility. Check YouTube Studio; history prevents duplicate upload.')
 
 if __name__=='__main__':main()
+

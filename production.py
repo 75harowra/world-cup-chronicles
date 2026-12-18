@@ -23,7 +23,7 @@ OUT = ROOT / 'output'
 WORK = ROOT / 'work'
 W, H, FPS, SECONDS = 1920, 1080, 30, 240
 SCENES = 12
-PRODUCTION_VERSION = 3
+PRODUCTION_VERSION = 4
 VOICE = "en-US-GuyNeural"
 FONT_DIR = Path('/usr/share/fonts/truetype/dejavu')
 FIFA_OLD = 'https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina'
@@ -146,12 +146,12 @@ def license_ok(meta):
 
 def get_asset(scene, ep, used, hashes):
     names=scene.get('files',[])
-    if ep['year'] not in (1930,'intro'):
+    if ep['year'] not in (1930,'intro') or scene.get('query'):
         query=scene.get('query','')
-        if str(ep['year']) not in query: query=f'{ep["year"]} FIFA World Cup '+query
+        if ep['year'] != 'intro' and str(ep['year']) not in query: query=f'{ep["year"]} FIFA World Cup '+query
         try:
             result=request(COMMONS,{'action':'query','list':'search','srnamespace':6,'srsearch':query,'srlimit':12,'format':'json'})
-            names=[a['title'].removeprefix('File:') for a in result['query']['search'] if str(ep['year']) in a['title']]
+            names=[a['title'].removeprefix('File:') for a in result['query']['search'] if (ep['year']=='intro' and '1986' in a['title'] and 'maradona' in a['title'].lower()) or (ep['year']!='intro' and str(ep['year']) in a['title'])]+names
         except Exception as e: print('Archive search failed:',type(e).__name__)
     for name in names:
         title='File:'+name.removeprefix('File:')
@@ -296,7 +296,7 @@ def intro_editorial(scene,i,part):
         d.text((W//2,300),'ZINEDINE ZIDANE',font=font(66,True),fill=WHITE,anchor='mm')
         year,detail=[('1998','FRANCE WINS ITS FIRST WORLD CUP'),
                      ('1998','TWO GOALS IN THE FINAL'),
-                     ('2006','A DRAMATIC FINAL CHAPTER')][part-1]
+                     ('2006','A DRAMATIC FINAL CHAPTER')][min(part-1,2)]
         d.text((W//2,510),year,font=font(170,True),fill=GOLD,anchor='mm')
         d.text((W//2,725),detail,font=font(43,True),fill=WHITE,anchor='mm')
     else:
@@ -315,7 +315,7 @@ def intro_editorial(scene,i,part):
     return img
 
 def graphic(ep,scene,i,part,photo=None,credit=None):
-    if i==SCENES and scene.get('question') and (ep['year']=='intro' or part>=2):
+    if i==SCENES and scene.get('question') and part>=2:
         return viewer_question(ep,scene,photo)
     if ep['year']=='intro' and i in (5,10) and photo is None:
         return intro_editorial(scene,i,part)
@@ -328,7 +328,7 @@ async def speak(scene,i):
     for attempt in range(3):
         try:
             words=[]
-            voice=edge_tts.Communicate(scene['narration'], VOICE,rate='+0%',pitch='-3Hz',boundary='WordBoundary')
+            voice=edge_tts.Communicate(scene['narration'], VOICE,rate='+0%',pitch='-5Hz',boundary='WordBoundary')
             async with asyncio.timeout(120):
                 with mp3.open('wb') as f:
                     async for ch in voice.stream():
@@ -359,8 +359,8 @@ def render_speech(speech,pace,frames,i,offset):
     wav=WORK/f'voice_{i:02d}.wav'; sec=frames/FPS
     ff('-i',mp3,'-af',f'atempo={pace:.7f},apad','-ar','48000','-ac','2','-t',f'{sec:.7f}',wav)
     captions=[]
-    for n in range(0,len(words),6):
-        group=words[n:n+6]
+    for n in range(0,len(words),5):
+        group=words[n:n+5]
         start=max(0,group[0][1]/pace);end=min(sec,group[-1][2]/pace+0.15)
         if end>start: captions.append((offset+start,offset+end,' '.join(w[0] for w in group)))
     return wav,captions
@@ -370,18 +370,59 @@ def stamp(sec):
     return f'{h}:{m:02}:{s:02}.{cs:02}'
 
 def ass(captions):
-    head='''[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,DejaVu Sans,44,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,110,110,57,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'''
+    head='''[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,DejaVu Sans,55,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,4,0,2,110,110,48,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'''
     lines=[]
     for start,end,cap in captions:
         cap=cap.replace('\\','').replace('{','').replace('}','').replace('\n',' ')
         lines.append(f'Dialogue: 0,{stamp(start)},{stamp(end)},Default,,0,0,0,,{cap}')
     path=WORK/'captions.ass';path.write_text(head+'\n'.join(lines)+'\n',encoding='utf-8');return path
 
-def segment(frame,target,seconds=10,*,frames=None,reverse=False,still=False):
+def segment(frame,target,seconds=5,*,frames=None,reverse=False,still=False,detail=False):
     frames=round(seconds*FPS) if frames is None else frames
-    zoom='1.0' if still else (f'1.065-0.045*on/{frames}' if reverse else f'1.015+0.050*on/{frames}')
+    zoom='1.0' if still else (f'1.20-0.055*on/{frames}' if detail else f'1.075-0.055*on/{frames}' if reverse else f'1.015+0.060*on/{frames}')
     # Scale before zoom-pan to avoid low-resolution motion jitter.
     ff('-i',frame,'-vf',f'scale=3840:2160,zoompan=z={zoom}:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d={frames}:s={W}x{H}:fps={FPS}', '-frames:v',frames,'-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2',target)
+
+def shot_lengths(scene_frames):
+    # Choose the closest possible number of cuts to five seconds, preserving every frame.
+    count=max(1, round(scene_frames/(5*FPS)))
+    while scene_frames/count>6*FPS: count+=1
+    while count>1 and scene_frames/count<4*FPS: count-=1
+    return [round((i+1)*scene_frames/count)-round(i*scene_frames/count) for i in range(count)]
+
+def get_motion(scene, used, hashes):
+    # Only contextual documentary footage of stadiums/supporters, not broadcasts or match action.
+    query=scene.get('video_query')
+    if not query: return None,None
+    try:
+        data=request(COMMONS,{'action':'query','list':'search','srnamespace':6,'srsearch':query+' filetype:video','srlimit':10,'format':'json'})
+        for item in data['query']['search']:
+            title=item['title']
+            name=title.lower()
+            if title in used or not re.search(r'\.(webm|ogv|mp4)$',name): continue
+            if '2014' not in name or not re.search(r'world.cup|copa.do.mundo|copa.mundial',name) or not re.search(r'crowd|fans|supporters|stadium|maracan|torcida',name): continue
+            if re.search(r'goal|highlights|broadcast|penalty|television|tv footage',name): continue
+            try:
+                result=request(COMMONS,{'action':'query','titles':title,'prop':'imageinfo','iiprop':'url|mime|size|extmetadata','format':'json','redirects':1})
+                page=next(iter(result['query']['pages'].values()))
+                info=page['imageinfo'][0]; meta=info.get('extmetadata',{})
+                lic=license_ok(meta); author=text(meta.get('Artist',{}).get('value'))
+                if page['title'] in used or not lic or 'BY-SA' in lic[0] or not author or not info['mime'].startswith('video/'): continue
+                if urllib.parse.urlsplit(info['url']).hostname!='upload.wikimedia.org' or info.get('size',0)>25*1024*1024: continue
+                content=request(info['url'],binary=True); digest=hashlib.sha256(content).hexdigest()
+                if digest in hashes: continue
+                path=WORK/(digest[:16]+Path(title).suffix);path.write_bytes(content)
+                stream=next(x for x in probe(path)['streams'] if x['codec_type']=='video')
+                if duration(path)<6 or min(stream['width'],stream['height'])<360: continue
+                used.update([title,page['title']]);hashes.add(digest)
+                return path,{'file':page['title'].removeprefix('File:'),'author':author,'license':lic[0],'license_url':lic[1],'page':info['descriptionurl'],'note':'Context footage; excerpt muted and resized. Review subject and rights before publication.','kind':'video'}
+            except Exception as e: print('Skipping motion candidate:',type(e).__name__)
+    except Exception as e: print('Archive video search unavailable:',type(e).__name__)
+    return None,None
+
+def motion_segment(source,target,frames):
+    ff('-i',source,'-vf',f'scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={FPS}', '-frames:v',frames,'-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2',target)
+    if abs(duration(target)-frames/FPS)>0.1: raise RuntimeError('Archive video excerpt incomplete')
 
 def concat(paths,dest,kind):
     listfile=WORK/f'concat_{kind}.txt';listfile.write_text(''.join(f"file '{p.name}'\n" for p in paths),encoding='utf-8')
@@ -391,7 +432,7 @@ def concat(paths,dest,kind):
 def verify(path):
     data=probe(path);v=next(s for s in data['streams'] if s['codec_type']=='video');a=next(s for s in data['streams'] if s['codec_type']=='audio')
     sec=float(data['format']['duration'])
-    if (v['width'],v['height'])!=(W,H) or abs(sec-SECONDS)>0.3: raise RuntimeError('Resolution or four-minute duration check failed')
+    if (v['width'],v['height'])!=(W,H) or v.get('r_frame_rate')!='30/1' or abs(sec-SECONDS)>0.3: raise RuntimeError('Resolution or four-minute duration check failed')
     if float(a.get('duration') or sec)<239.5: raise RuntimeError('Audio incomplete')
     return {'width':W,'height':H,'duration':sec,'audio_verified':True,'captions_added':True}
 
@@ -411,6 +452,7 @@ def get_music():
 
 async def produce(ep):
     OUT.mkdir(exist_ok=True);WORK.mkdir(exist_ok=True)
+    (OUT/'quality.json').unlink(missing_ok=True)
     scenes,sources=make_script(ep)
     previous_questions={str(x.get('question','')).strip().casefold() for x in read('upload_history.json').values()}
     if scenes[-1]['question'].strip().casefold() in previous_questions:
@@ -428,21 +470,27 @@ async def produce(ep):
         photo,credit=get_asset(scenes[i-1],ep,used,hashes)
         if credit:
             photos[i-1].append((photo,credit));credits.append({'scene':i,**credit})
+    motion={}
+    for i,scene in enumerate(scenes,1):
+        path,credit=get_motion(scene,used,hashes)
+        if credit and sum(len((c['author'][:100]+c['license']+c['license_url']+c['page']).encode('utf-8'))+12 for c in credits)+len((credit['author'][:100]+credit['license']+credit['license_url']+credit['page']).encode('utf-8'))<3400:
+            motion[i]=(path,credit);credits.append({'scene':i,**credit})
     credits.sort(key=lambda c:c['scene'])
     write(OUT/'credits.json',credits)
+    photo_count=sum(len(x) for x in photos)
     coverage=sum(bool(x) for x in photos)
     graphic_fallbacks=[]
     if ep['year']=='intro':
         graphic_fallbacks=[i for i in (5,10) if not photos[i-1]]
         required_photo_scenes=(1,2,3,4,6,7,8,9,11)
         missing=[i for i in required_photo_scenes if not photos[i-1]]
-        if missing or coverage<9 or len(credits)<11:
+        if missing or coverage<9 or photo_count<11:
             raise RuntimeError(f'Intro requires 11 licensed photographs across at least 9 scenes; missing required scenes: {missing}')
         if graphic_fallbacks:
             print('Using original historical graphics for scenes without licensed photos:',graphic_fallbacks,flush=True)
     write(OUT/'visual_coverage.json',{'photo_scenes':[i for i,x in enumerate(photos,1) if x],
-          'original_graphic_scenes':graphic_fallbacks,'closing_question_scene':12,'unique_photos':len(credits)})
-    if len(credits)<(12 if ep['year']==1930 else 6) or coverage<(9 if ep['year']==1930 else 5):
+          'original_graphic_scenes':graphic_fallbacks,'closing_question_scene':12,'unique_photos':photo_count,'licensed_motion_scenes':list(motion)})
+    if photo_count<(12 if ep['year']==1930 else 6) or coverage<(9 if ep['year']==1930 else 5):
         raise RuntimeError('Insufficient distinct licensed historical photographs. Review archive candidates; no unrelated stock substitution.')
     speech=[]
     for i,scene in enumerate(scenes,1):
@@ -455,32 +503,37 @@ async def produce(ep):
         print(f'Editing scene {i}/{SCENES}',flush=True)
         wav,caps=render_speech(spoken,pace,scene_frames,i,frame_offset/FPS)
         audio.append(wav);captions.extend(caps);frame_offset+=scene_frames
-        # Three cuts, usually 5-8 seconds each. Keep images on screen rather than interleaving blank text slides.
-        # One illustrated fact at the end of each scene, with archival image retained whenever available.
-        lengths=[round(scene_frames*.37),round(scene_frames*.36)]
-        lengths.append(scene_frames-sum(lengths))
+        lengths=shot_lengths(scene_frames)
         for part,count in enumerate(lengths,1):
-            photo,credit=shots[min(part-1,len(shots)-1)] if shots else (None,None)
-            if photo is not None and part!=3: archive_frames+=count
-            frame=WORK/f'frame_{i:02d}_{part}.jpg';graphic(ep,scene,i,part,photo,credit).save(frame,quality=95)
-            clip=WORK/f'clip_{i:02d}_{part}.mp4';segment(frame,clip,frames=count,reverse=part==2,still=photo is None or part==3 or (i==SCENES and part>=2) or (i==1 and part==1));segments.append(clip)
+            clip=WORK/f'clip_{i:02d}_{part}.mp4'
+            if i in motion and part==1 and count<=6*FPS:
+                motion_segment(motion[i][0],clip,count)
+                archive_frames+=count
+            else:
+                photo,credit=shots[(part-1)%len(shots)] if shots else (None,None)
+                # The last cut features a factual lower third, or the interactive end card.
+                style=3 if part==len(lengths) else 1 if part==1 or (i==1 and i in motion and part==2) else 2
+                if photo is not None: archive_frames+=count
+                frame=WORK/f'frame_{i:02d}_{part}.jpg'
+                graphic(ep,scene,i,style,photo,credit).save(frame,quality=95)
+                segment(frame,clip,frames=count,reverse=part%2==0,detail=part>1 and len(shots)==1 and style==2,still=photo is None or style==3 or i==SCENES or (i==1 and part==1))
+            segments.append(clip)
     concat(segments,WORK/'picture.mp4','video');concat(audio,WORK/'voice.wav','audio')
     ass(captions)
     mix_inputs=[]
     music_credit=None
     audio_filter='[1:a]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[a]'
-    if ep['year']=='intro':
-        try:
-            score,music_credit=get_music()
-            mix_inputs=['-i',score]
-            audio_filter='[1:a]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[voice];[2:a]loudnorm=I=-33:TP=-3:LRA=11,aresample=48000,atrim=duration=240,afade=t=in:d=2,afade=t=out:st=235:d=5[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.84[a]'
-        except Exception as e:
-            print('Licensed music unavailable; voice-only preview:',type(e).__name__,flush=True)
+    try:
+        score,music_credit=get_music()
+        mix_inputs=['-i',score]
+        audio_filter='[1:a]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[voice];[2:a]loudnorm=I=-33:TP=-3:LRA=11,aresample=48000,atrim=duration=240,afade=t=in:d=2,afade=t=out:st=235:d=5[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.84[a]'
+    except Exception as e:
+        print('Licensed music unavailable; voice-only preview:',type(e).__name__,flush=True)
     write(OUT/'music_credit.json',music_credit)
     ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix_inputs,'-filter_complex_threads','2','-filter_complex',f'[0:v]ass={WORK/"captions.ass"}[v];'+audio_filter,'-map','[v]','-map','[a]','-t','240','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','192k','-movflags','+faststart',OUT/'episode.mp4')
-    report=verify(OUT/'episode.mp4');report.update({'production_version':PRODUCTION_VERSION,'unique_archive_photos':len(credits),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
+    report=verify(OUT/'episode.mp4');report.update({'production_version':PRODUCTION_VERSION,'unique_archive_photos':photo_count,'licensed_video_scenes':list(motion),'shot_count':len(segments),'shot_duration_min':round(min(min(shot_lengths(f)) for f in frames)/FPS,2),'shot_duration_max':round(max(max(shot_lengths(f)) for f in frames)/FPS,2),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
     with (OUT/'episode.mp4').open('rb') as f: report['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
-    report['year']=ep['year'];report['quality_gate_passed']=True;write(OUT/'quality.json',report)
+    report['year']=ep['year']
     # Use a readable alternate crop for the thumbnail, with clear episode and archive credit retained.
     first_photo,first_credit=next((x[0] for x in photos if x),(None,None))
     thumb=graphic(ep,scenes[0],1,1,first_photo,first_credit);thumb.resize((1280,720),Image.Resampling.LANCZOS).save(OUT/'thumbnail.jpg',quality=92)
@@ -490,12 +543,13 @@ async def produce(ep):
     else:
         title=f'World Cup Chronicles EP{ep["number"]:02d} | {ep["year"]}: {ep["angle"]}'
         summary=f'Episode {ep["number"]:02d} — {ep["year"]} World Cup in {ep["host"]}. Winner: {ep["winner"]}; runner-up: {ep["runner_up"]}.'
-    desc=summary+'\n\nQUESTION OF THE EPISODE: '+scenes[-1]['question']+' Tell us your answer in the comments.\n\nIndependent historical documentary, not affiliated with FIFA. Archival still photographs and original animated graphics; no official match-video rights are implied.\n\nHistorical references:\n'+'\n'.join(sources)+'\n\nArchive credits (resized, reframed and animated):\n'+'\n'.join(f'{c["author"][:100]} / {c["license"]} {c["license_url"]} / {c["page"]}' for c in credits)+'\n\n#WorldCup #FootballHistory #Documentary'
+    desc=summary+'\n\nQUESTION OF THE EPISODE: '+scenes[-1]['question']+' Tell us your answer in the comments.\n\nIndependent historical documentary, not affiliated with FIFA. Archival photographs, original animated graphics and, where available, licensed contextual footage; no official match-video rights are implied.\n\nHistorical references:\n'+'\n'.join(sources)+'\n\nArchive credits (resized, reframed, animated or excerpted):\n'+'\n'.join(f'{c["author"][:100]} / {c["license"]} {c["license_url"]} / {c["page"]}' for c in credits)+'\n\n#WorldCup #FootballHistory #Documentary'
     if music_credit:
         desc+='\n\nMusic: '+music_credit['title']+' — '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']+' (trimmed, faded, mixed).'
     # Full content and source credit list retained separately; fail rather than strip license attributions.
     write(OUT/'metadata.json',{'title':title,'description':desc,'year':ep['year'],'episode':ep['number'],'question':scenes[-1]['question']})
     if len(desc.encode('utf-8'))>5000: raise RuntimeError('Credit description exceeds YouTube limit; review attribution before publishing')
+    report['quality_gate_passed']=True;write(OUT/'quality.json',report)
     print('Four-minute production ready:',report)
 
 def main():
@@ -509,3 +563,4 @@ def main():
     else: asyncio.run(produce(ep))
 
 if __name__=='__main__': main()
+
