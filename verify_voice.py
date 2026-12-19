@@ -1,5 +1,6 @@
 """Transcribe the actual mixed video soundtrack using an independent local model."""
-import json,re,hashlib
+import json,re,hashlib,subprocess
+import numpy as np
 from pathlib import Path
 from difflib import SequenceMatcher
 from faster_whisper import WhisperModel
@@ -11,7 +12,9 @@ video=out/'episode.mp4'
 quality=json.loads((out/'quality.json').read_text())
 assert hashlib.file_digest(video.open('rb'),'sha256').hexdigest()==quality['sha256']
 model=WhisperModel('base.en',device='cpu',compute_type='int8',cpu_threads=4)
-segments,_=model.transcribe(str(video),language='en',beam_size=3,vad_filter=True,condition_on_previous_text=False)
+raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(video),'-map','0:a:0','-ac','1','-ar','16000','-f','f32le','-'])
+audio=np.frombuffer(raw,dtype='<f4').copy()
+segments,_=model.transcribe(audio,language='en',beam_size=3,vad_filter=True,condition_on_previous_text=False)
 segments=[{'start':round(s.start,2),'end':round(s.end,2),'text':s.text.strip()} for s in segments]
 spoken=' '.join(s['text'] for s in segments)
 opening=' '.join(s['text'] for s in segments if s['start']<15)
