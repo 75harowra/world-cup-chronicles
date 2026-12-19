@@ -402,14 +402,14 @@ def graphic(ep,scene,i,part,photo=None,credit=None):
         return intro_editorial(scene,i,part)
     return archive_frame(ep,scene,i,part,photo,credit)
 
-async def speak(scene,i):
+async def speak(scene,i,voice_name=VOICE):
     import edge_tts
     mp3=WORK/f'voice_{i:02d}.mp3'; wav=WORK/f'voice_{i:02d}.wav'
     words=[]
     for attempt in range(3):
         try:
             words=[]
-            voice=edge_tts.Communicate(scene['narration'], VOICE,rate='-3%',pitch='-5Hz',boundary='WordBoundary')
+            voice=edge_tts.Communicate(scene['narration'], voice_name,rate='-3%',pitch='-5Hz',boundary='WordBoundary')
             async with asyncio.timeout(120):
                 with mp3.open('wb') as f:
                     async for ch in voice.stream():
@@ -636,9 +636,9 @@ def archive_overlay_1930(scene, i, part, last, credit, score_state=2):
     # Only the opener receives a large title; other photographs dominate the screen.
     if i==1 and part==1:
         d.rounded_rectangle((72,638,965,854),radius=8,fill=(12,22,29,226))
-        d.text((98,658),'WORLD CUP CHRONICLES',font=font(28,True),fill=GOLD)
+        d.text((98,658),'WORLD CUP CHRONICLES  /  EPISODE 02',font=font(28,True),fill=GOLD)
         d.text((98,703),'URUGUAY 1930',font=font(79,True),fill=WHITE)
-        d.text((102,802),'The first World Cup',font=font(34),fill=WHITE)
+        d.text((102,802),'The first final — Uruguay vs Argentina',font=font(34),fill=WHITE)
     elif last and i in (9,10):
         d.rounded_rectangle((62,694,650,855),radius=10,fill=(10,21,28,232))
         title='HALF TIME' if i==9 else ('COMEBACK • CEA','COMEBACK • IRIARTE','FULL TIME • CASTRO')[score_state]
@@ -833,8 +833,8 @@ async def produce(ep):
         raise RuntimeError('Insufficient distinct licensed historical photographs. Review archive candidates; no unrelated stock substitution.')
     speech=[]
     for i,scene in enumerate(scenes,1):
-        print(f'Narrating scene {i}/{SCENES} with {VOICE}',flush=True)
-        speech.append(await speak(scene,i))
+        print(f'Narrating scene {i}/{SCENES} with the episode voice',flush=True)
+        speech.append(await speak(scene,i,'en-US-ChristopherNeural' if ep['year']==1930 else VOICE))
     pace,frames=speech_timing(speech)
     print(f'Global natural voice tempo: {pace:.3f}',flush=True)
     audio=[];captions=[];segments=[];frame_offset=0;archive_frames=0;shot_log=[];shown=set()
@@ -912,7 +912,7 @@ async def produce(ep):
         print('Licensed music unavailable; voice-only preview:',type(e).__name__,flush=True)
     write(OUT/'music_credit.json',music_credit)
     ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix_inputs,'-filter_complex_threads','2','-filter_complex',f'[0:v]ass={WORK/"captions.ass"}[v];'+audio_filter,'-map','[v]','-map','[a]','-t','240','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','192k','-movflags','+faststart',OUT/'episode.mp4')
-    report=verify(OUT/'episode.mp4');report.update({'production_version':7 if ep['year']==1930 else PRODUCTION_VERSION,'caption_font_px':80 if ep['year']==1930 else CAPTION_SIZE,'photo_repetition_checked':ep['year'] in ('intro',1930),'rendered_unique_photos':len(shown) if ep['year'] in ('intro',1930) else photo_count,'unique_archive_photos':photo_count,'licensed_video_scenes':sorted({x['scene'] for x in shot_log if x['kind']=='video'}),'shot_count':len(segments),'shot_duration_min':min(x['seconds'] for x in shot_log),'shot_duration_max':max(x['seconds'] for x in shot_log),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
+    report=verify(OUT/'episode.mp4');report.update({'production_version':8 if ep['year']==1930 else PRODUCTION_VERSION,'caption_font_px':80 if ep['year']==1930 else CAPTION_SIZE,'photo_repetition_checked':ep['year'] in ('intro',1930),'rendered_unique_photos':len(shown) if ep['year'] in ('intro',1930) else photo_count,'unique_archive_photos':photo_count,'licensed_video_scenes':sorted({x['scene'] for x in shot_log if x['kind']=='video'}),'shot_count':len(segments),'shot_duration_min':min(x['seconds'] for x in shot_log),'shot_duration_max':max(x['seconds'] for x in shot_log),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':'en-US-ChristopherNeural' if ep['year']==1930 else VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
     with (OUT/'episode.mp4').open('rb') as f: report['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
     report['year']=ep['year']
     if ep['year']==1930: report.update({'animated_map_seconds':14,'licensed_period_video_seconds':sum(x['seconds'] for x in shot_log if x['kind']=='video'),'score_progression_animated':True,'archive_ratio':round(archive_frames/(SECONDS*FPS),3),'text_only_seconds':sum(x['seconds'] for x in shot_log if x['kind']=='question' and not x['file'])})
@@ -926,7 +926,7 @@ async def produce(ep):
         title=f'World Cup Chronicles EP{ep["number"]:02d} | {ep["year"]}: {ep["angle"]}'
         summary=f'Episode {ep["number"]:02d} — {ep["year"]} World Cup in {ep["host"]}. Winner: {ep["winner"]}; runner-up: {ep["runner_up"]}.'
         if ep['year']==1930:
-            title='World Cup Chronicles EP02 | Uruguay 1930: The First World Cup'
+            title='World Cup Chronicles EP02 | Uruguay 1930: The First Final'
             summary='The first World Cup, the epic Uruguay–Argentina final, and the birth of football’s greatest tournament. Discover how the hosts came from behind to claim the first FIFA World Cup title. Next episode: Italy 1934.'
     desc=summary+'\n\nQUESTION OF THE EPISODE: '+scenes[-1]['question']+' Tell us your answer in the comments.\n\nIndependent historical documentary, not affiliated with FIFA. Archival photographs, original animated graphics and, where available, licensed contextual footage; no official match-video rights are implied.\n\nHistorical references:\n'+'\n'.join(sources)+'\n\nArchive credits (resized, reframed, animated or excerpted):\n'+'\n'.join(f'{c["author"]} / {c["license"]} {c["license_url"]} / {c["page"]}' for c in credits)+'\n\n#WorldCup #FootballHistory #Documentary'
     if ep['year']==1930:
@@ -951,5 +951,6 @@ def main():
     else: asyncio.run(produce(ep))
 
 if __name__=='__main__': main()
+
 
 
