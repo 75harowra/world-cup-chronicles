@@ -193,6 +193,7 @@ def get_asset(scene, ep, used, hashes, fingerprints=None):
             if lic[0].startswith('CC BY') and author=='Unknown author': continue
             credit={'file':real_title.removeprefix('File:'),'author':author,'license':lic[0],'license_url':lic[1],'page':info.get('descriptionurl') or 'https://commons.wikimedia.org/wiki/'+urllib.parse.quote(real_title.replace(' ','_')),'note':'Resized; editorial framing and motion; original source linked.'}
             if ep['year']==1930:
+                credit['short_page']='https://commons.wikimedia.org/?curid='+str(page['pageid'])
                 credit['original_source']=text(meta.get('Credit',{}).get('value'))
                 credit['rights_metadata']=text(meta.get('UsageTerms',{}).get('value'))
             used.update([title,real_title]);hashes.add(digest)
@@ -227,7 +228,7 @@ def archive_frame(ep,scene,i,part,photo=None,credit=None):
     if photo is not None:
         bg=ImageOps.fit(photo,(W,H),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(52))
         img=ImageEnhance.Brightness(bg).enhance(.25)
-        size=(W-100,H-146) if photo.width>=850 else (W-320,H-185)
+        size=(W-80,H-130) if ep['year']==1930 else (W-100,H-146) if photo.width>=850 else (W-320,H-185)
         fitted=ImageOps.contain(photo,size,Image.Resampling.LANCZOS)
         x=(W-fitted.width)//2; y=(H-fitted.height)//2-18
         img.paste(fitted,(x,y))
@@ -401,7 +402,7 @@ async def speak(scene,i):
     for attempt in range(3):
         try:
             words=[]
-            voice=edge_tts.Communicate(scene['narration'], VOICE,rate='+0%',pitch='-5Hz',boundary='WordBoundary')
+            voice=edge_tts.Communicate(scene['narration'], VOICE,rate='-3%',pitch='-5Hz',boundary='WordBoundary')
             async with asyncio.timeout(120):
                 with mp3.open('wb') as f:
                     async for ch in voice.stream():
@@ -443,7 +444,7 @@ def stamp(sec):
     return f'{h}:{m:02}:{s:02}.{cs:02}'
 
 def ass(captions):
-    head='''[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,DejaVu Sans,72,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,5,0,2,110,110,42,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'''
+    head='''[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,DejaVu Sans,72,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,5,1,2,110,110,56,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'''
     lines=[]
     for start,end,cap in captions:
         cap=cap.replace('\\','').replace('{','').replace('}','').replace('\n',' ')
@@ -524,6 +525,96 @@ def get_music():
     if duration(path)<SECONDS: raise RuntimeError('Score shorter than film')
     return path,{'title':'Interloper','author':'Kevin MacLeod (incompetech.com)','license':lic[0],'license_url':lic[1],'page':info['descriptionurl'],'note':'Trimmed, faded and mixed quietly underneath narration.'}
 
+def map_1930(target, frames, scene_no):
+    """Original animated schematic. It is not a reconstruction of the exact ship itinerary."""
+    width,height=960,540
+    bg=Image.new('RGB',(width,height),(20,38,47))
+    d=ImageDraw.Draw(bg)
+    land=(99,106,82); coast=(158,161,126); ink=(237,223,174)
+    if scene_no==3:
+        # Simplified coastlines, using longitude/latitude coordinates.
+        def project(lon,lat): return (25+(lon+100)*6.45,83+(65-lat)*3.22)
+        continents=[
+          [(-100,55),(-84,59),(-72,59),(-64,52),(-58,51),(-52,47),(-57,45),(-66,44),(-70,41),(-74,40),(-76,35),(-80,31),(-80,26),(-83,25),(-83,30),(-90,29),(-97,26),(-97,20),(-100,18)],
+          [(-82,10),(-77,8),(-76,11),(-71,12),(-65,10),(-60,8),(-56,6),(-51,1),(-47,-1),(-43,-3),(-38,-5),(-35,-7),(-37,-12),(-39,-17),(-41,-22),(-46,-24),(-48,-28),(-52,-32),(-54,-34),(-56.16,-34.9),(-58,-36),(-61,-39),(-64,-42),(-65,-47),(-68,-54),(-72,-53),(-75,-47),(-73,-41),(-72,-32),(-70,-20),(-75,-14),(-80,-5)],
+          [(-11,36),(-10,44),(-5,48),(3,51),(9,55),(16,58),(29,65),(45,60),(45,37),(29,36),(17,40),(11,44),(3,43)],
+          [(-17,15),(-13,31),(-6,35),(9,37),(25,32),(35,18),(43,10),(50,1),(39,-13),(32,-30),(18,-35),(10,-23),(1,-5),(-8,5)]]
+        for poly in continents: d.polygon([project(*p) for p in poly],fill=land,outline=coast,width=2)
+        start=project(5,44);end=project(-56.16,-34.9)
+        ctrl=project(-13,-16)
+        title='ACROSS THE ATLANTIC'; a='EUROPE'; b='MONTEVIDEO'
+        d.text((418,238),'ATLANTIC OCEAN',font=font(18),fill=(156,182,188),anchor='mm')
+    else:
+        def project(lon,lat): return (80+(lon+60)*110,90+(-32-lat)*80)
+        # River Plate schematic: Argentine shore and Uruguayan shore.
+        for poly in [[(-60,-32),(-59,-33),(-58.5,-34),(-58.35,-34.6),(-57.8,-35),(-57.2,-35.8),(-56.7,-36.7),(-60,-37)],
+                     [(-59,-32),(-54,-32),(-53.4,-33.5),(-54.4,-34.65),(-56.16,-34.9),(-57.1,-34.45),(-57.8,-34.1),(-58.2,-33.2)]]:
+            d.polygon([project(*p) for p in poly],fill=land,outline=coast,width=2)
+        start=project(-58.38,-34.60);end=project(-56.16,-34.90);ctrl=(start[0]+75,start[1]+35)
+        title='A RIVER PLATE FINAL';a='BUENOS AIRES';b='MONTEVIDEO'
+        d.text((540,391),'RÍO DE LA PLATA',font=font(20),fill=(156,182,188),anchor='mm')
+    d.text((45,25),title,font=font(35,True),fill=ink)
+    d.text((45,74),'ORIGINAL SCHEMATIC • NOT AN EXACT ITINERARY',font=font(15),fill=(185,204,205))
+    for p,label,offset in [(start,a,(-8,-16)),(end,b,(-8,18))]:
+        d.ellipse((p[0]-5,p[1]-5,p[0]+5,p[1]+5),fill=ink)
+        d.text((p[0]+offset[0],p[1]+offset[1]),label,font=font(17,True),fill=ink,anchor='rs' if offset[1]<0 else 'rt',stroke_width=2,stroke_fill=(20,38,47))
+    steps=120
+    route=[((1-t)**2*start[0]+2*(1-t)*t*ctrl[0]+t*t*end[0],(1-t)**2*start[1]+2*(1-t)*t*ctrl[1]+t*t*end[1]) for t in (k/steps for k in range(steps+1))]
+    # A growing route and travelling marker, not a pan over a static slide.
+    cmd=['ffmpeg','-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','960x540','-r','15','-i','-','-vf','scale=1920:1080:flags=bicubic,fps=30','-frames:v',str(frames),'-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2',str(target)]
+    proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+    try:
+        n=math.ceil(frames/2)+1
+        for f in range(n):
+            pos=min(steps,max(1,round(steps*f/max(1,n-6))))
+            img=bg.copy();draw=ImageDraw.Draw(img)
+            draw.line(route[:pos+1],fill=(227,185,101),width=4)
+            x,y=route[pos];draw.ellipse((x-6,y-6,x+6,y+6),fill=(255,238,186),outline=(65,44,22),width=2)
+            try: proc.stdin.write(img.tobytes())
+            except BrokenPipeError: break
+    finally:
+        try: proc.stdin.close()
+        except BrokenPipeError: pass
+        if proc.wait(timeout=60)!=0: raise RuntimeError('Animated map rendering failed')
+
+def historical_plan(shots, scene_frames, i):
+    """Allocate time to unique photos, maps and a short interactive outro only."""
+    reserved=6*FPS if i in (3,8) else 7*FPS if i==12 else 0
+    count=len(shots)
+    if not count: raise RuntimeError(f'No relevant licensed photograph for scene {i}')
+    if i==12 and count>1: count-=1
+    available=scene_frames-reserved
+    # Retain all usable pictures unless this would result in a very short flash.
+    count=min(count,max(1,available//(4*FPS)))
+    portions=[round((j+1)*available/count)-round(j*available/count) for j in range(count)]
+    plan=[('photo',n,shots[j]) for j,n in enumerate(portions)]
+    if i in (3,8): plan.insert(1,('map',reserved,None))
+    elif i==12: plan.append(('question',reserved,shots[-1] if len(shots)>count else None))
+    return plan
+
+def render_1930(ep, scene, i, shots, scene_frames, shown):
+    clips=[]; log=[]
+    for part,(kind,count,asset) in enumerate(historical_plan(shots,scene_frames,i),1):
+        clip=WORK/f'clip_{i:02d}_{part}.mp4'
+        credit=None
+        if kind=='map':
+            map_1930(clip,count,i)
+        else:
+            photo,credit=asset if asset else (None,None)
+            if credit:
+                if credit['file'] in shown: raise RuntimeError('Repeated picture in 1930 edit')
+                shown.add(credit['file'])
+            if kind=='question':
+                img=viewer_question(ep,scene,photo)
+            else:
+                style=1 if i==1 and part==1 else 3 if part==len(historical_plan(shots,scene_frames,i)) else 2
+                img=archive_frame(ep,scene,i,style,photo,credit)
+            frame=WORK/f'frame_{i:02d}_{part}.jpg';img.save(frame,quality=95)
+            segment(frame,clip,frames=count,reverse=part%2==0,still=kind=='question' or (i==1 and part==1))
+        clips.append(clip)
+        log.append({'scene':i,'shot':part,'kind':kind,'file':credit['file'] if credit else None,'seconds':round(count/FPS,3),'frames':count})
+    return clips,log
+
 async def produce(ep):
     OUT.mkdir(exist_ok=True);WORK.mkdir(exist_ok=True)
     (OUT/'quality.json').unlink(missing_ok=True)
@@ -539,12 +630,19 @@ async def produce(ep):
         if credit:
             photos[i-1].append((photo,credit));credits.append({'scene':i,**credit})
     for i in (3,4,5,7,8,9,10,11,1,2,6,12):
-        if len(credits)>=(15 if ep['year']=='intro' else 18): break
-        if ep['year']==1930 and i==SCENES: continue  # reserve the last cut for the viewer question
+        if len(credits)>=(15 if ep['year']=='intro' else 24): break
+        
         if not photos[i-1]: continue
         photo,credit=get_asset(scenes[i-1],ep,used,hashes,fingerprints)
         if credit:
             photos[i-1].append((photo,credit));credits.append({'scene':i,**credit})
+    if ep['year']==1930:
+        for i in (5,7,9,10,8,6,1,2,4,11,3,12):
+            if len(credits)>=24: break
+            if len(photos[i-1])>=3: continue
+            photo,credit=get_asset(scenes[i-1],ep,used,hashes,fingerprints)
+            if credit:
+                photos[i-1].append((photo,credit));credits.append({'scene':i,**credit})
     motion={}
     for i,scene in enumerate(scenes,1):
         path,credit=get_motion(scene,used,hashes)
@@ -567,7 +665,7 @@ async def produce(ep):
         graphic_fallbacks=[i for i in range(1,13) if not photos[i-1]]
     write(OUT/'visual_coverage.json',{'photo_scenes':[i for i,x in enumerate(photos,1) if x],
           'original_graphic_scenes':graphic_fallbacks,'closing_question_scene':12,'unique_photos':photo_count,'licensed_motion_scenes':list(motion)})
-    if photo_count<(12 if ep['year']==1930 else 6) or coverage<(9 if ep['year']==1930 else 5):
+    if photo_count<(16 if ep['year']==1930 else 6) or coverage<(12 if ep['year']==1930 else 5):
         raise RuntimeError('Insufficient distinct licensed historical photographs. Review archive candidates; no unrelated stock substitution.')
     speech=[]
     for i,scene in enumerate(scenes,1):
@@ -580,6 +678,11 @@ async def produce(ep):
         print(f'Editing scene {i}/{SCENES}',flush=True)
         wav,caps=render_speech(spoken,pace,scene_frames,i,frame_offset/FPS)
         audio.append(wav);captions.extend(caps);frame_offset+=scene_frames
+        if ep['year']==1930:
+            clips,log=render_1930(ep,scene,i,shots,scene_frames,shown)
+            segments.extend(clips);shot_log.extend(log)
+            archive_frames+=sum(x['frames'] for x in log if x['file'])
+            continue
         lengths=shot_lengths(scene_frames,ep['year']==1930)
         photo_queue=list(shots)
         for part,count in enumerate(lengths,1):
@@ -619,13 +722,17 @@ async def produce(ep):
                 segment(frame,clip,frames=count,reverse=part%2==0,detail=part>1 and len(shots)==1 and style==2,still=photo is None or style==3 or i==SCENES or (i==1 and part==1))
             segments.append(clip)
     write(OUT/'shot_plan.json',shot_log)
-    if ep['year'] in ('intro',1930) and (len(shown)!=sum(s['kind']=='photo' for s in shot_log) or len(shown)<(12 if ep['year']==1930 else 11)): raise RuntimeError('Photo uniqueness or coverage gate failed')
-    if ep['year']==1930 and shot_log[-1]['kind']!='graphic': raise RuntimeError('Viewer question end card missing')
+    if ep['year'] in ('intro',1930) and (len(shown)!=sum(bool(s['file']) for s in shot_log if s['kind']!='video') or len(shown)<(16 if ep['year']==1930 else 11)): raise RuntimeError('Photo uniqueness or coverage gate failed')
+    if ep['year']==1930:
+        if shot_log[-1]['kind']!='question': raise RuntimeError('Viewer question end card missing')
+        if sum(x['frames'] for x in shot_log if x['kind']=='map')!=12*FPS: raise RuntimeError('Animated maps missing')
+        if archive_frames<SECONDS*FPS*.85: raise RuntimeError('Archive coverage below 85%')
+        if sum(x['frames'] for x in shot_log if x['kind']=='question' and not x['file'])>SECONDS*FPS*.10: raise RuntimeError('Text only coverage exceeds 10%')
     concat(segments,WORK/'picture.mp4','video');concat(audio,WORK/'voice.wav','audio')
     ass(captions)
     mix_inputs=[]
     music_credit=None
-    audio_filter='[1:a]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[a]'
+    audio_filter='[1:a]highpass=f=70,acompressor=threshold=0.1:ratio=2:attack=15:release=180,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[a]'
     try:
         score,music_credit=get_music()
         mix_inputs=['-i',score]
@@ -634,9 +741,10 @@ async def produce(ep):
         print('Licensed music unavailable; voice-only preview:',type(e).__name__,flush=True)
     write(OUT/'music_credit.json',music_credit)
     ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix_inputs,'-filter_complex_threads','2','-filter_complex',f'[0:v]ass={WORK/"captions.ass"}[v];'+audio_filter,'-map','[v]','-map','[a]','-t','240','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','192k','-movflags','+faststart',OUT/'episode.mp4')
-    report=verify(OUT/'episode.mp4');report.update({'production_version':PRODUCTION_VERSION,'caption_font_px':CAPTION_SIZE,'photo_repetition_checked':ep['year'] in ('intro',1930),'rendered_unique_photos':len(shown) if ep['year'] in ('intro',1930) else photo_count,'unique_archive_photos':photo_count,'licensed_video_scenes':list(motion),'shot_count':len(segments),'shot_duration_min':round(min(min(shot_lengths(f,ep['year']==1930)) for f in frames)/FPS,2),'shot_duration_max':round(max(max(shot_lengths(f,ep['year']==1930)) for f in frames)/FPS,2),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
+    report=verify(OUT/'episode.mp4');report.update({'production_version':6 if ep['year']==1930 else PRODUCTION_VERSION,'caption_font_px':CAPTION_SIZE,'photo_repetition_checked':ep['year'] in ('intro',1930),'rendered_unique_photos':len(shown) if ep['year'] in ('intro',1930) else photo_count,'unique_archive_photos':photo_count,'licensed_video_scenes':list(motion),'shot_count':len(segments),'shot_duration_min':min(x['seconds'] for x in shot_log),'shot_duration_max':max(x['seconds'] for x in shot_log),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
     with (OUT/'episode.mp4').open('rb') as f: report['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
     report['year']=ep['year']
+    if ep['year']==1930: report.update({'animated_map_seconds':12,'archive_ratio':round(archive_frames/(SECONDS*FPS),3),'text_only_seconds':sum(x['seconds'] for x in shot_log if x['kind']=='question' and not x['file'])})
     # Use a readable alternate crop for the thumbnail, with clear episode and archive credit retained.
     first_photo,first_credit=next((x[0] for x in photos if x),(None,None))
     thumb=graphic(ep,scenes[0],1,1,first_photo,first_credit);thumb.resize((1280,720),Image.Resampling.LANCZOS).save(OUT/'thumbnail.jpg',quality=92)
@@ -650,6 +758,9 @@ async def produce(ep):
             title='World Cup Chronicles EP02 | Uruguay 1930: The First World Cup'
             summary='The first World Cup, the epic Uruguay–Argentina final, and the birth of football’s greatest tournament. Discover how the hosts came from behind to claim the first FIFA World Cup title. Next episode: Italy 1934.'
     desc=summary+'\n\nQUESTION OF THE EPISODE: '+scenes[-1]['question']+' Tell us your answer in the comments.\n\nIndependent historical documentary, not affiliated with FIFA. Archival photographs, original animated graphics and, where available, licensed contextual footage; no official match-video rights are implied.\n\nHistorical references:\n'+'\n'.join(sources)+'\n\nArchive credits (resized, reframed, animated or excerpted):\n'+'\n'.join(f'{c["author"]} / {c["license"]} {c["license_url"]} / {c["page"]}' for c in credits)+'\n\n#WorldCup #FootballHistory #Documentary'
+    if ep['year']==1930:
+        # Link to individual original files while keeping full credits in the artifact.
+        desc=desc.split('Archive credits (resized, reframed, animated or excerpted):')[0]+'Archive credits (reframed and animated):\n'+'\n'.join(f"{c['author']} / {c['license']} {c['license_url']} / {c.get('short_page',c['page'])}" for c in credits if c['file'] in shown)+'\n\n#WorldCup #FootballHistory #Documentary'
     if music_credit:
         desc+='\n\nMusic: '+music_credit['title']+' — '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']+' (trimmed, faded, mixed).'
     # Full content and source credit list retained separately; fail rather than strip license attributions.
