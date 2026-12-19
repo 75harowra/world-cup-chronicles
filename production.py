@@ -72,7 +72,8 @@ def next_episode(year='auto'):
     history = read('upload_history.json')
     for i, ep in enumerate(catalog,1):
         ep['number']=i
-        done = history.get(str(ep['year']),{}).get('video_id')
+        record = history.get(str(ep['year']), {})
+        done = bool(record.get('video_id')) or record.get('manual_published') is True
         if year in ('auto', '') and not done:
             return ep
         if str(ep['year'])==str(year):
