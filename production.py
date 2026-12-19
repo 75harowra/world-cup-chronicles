@@ -92,7 +92,10 @@ def make_script(ep):
     sources=[FIFA_ARCHIVE,FIFA_OLD if year<1982 else FIFA_NEW]
     if year==1930:
         sources += ['https://www.fifa.com/es/articles/las-copas-mundiales-que-gano-uruguay-plantel-entrenador-partidos-y-goleadores','https://inside.fifa.com/tournaments/mens/worldcup/2018russia/news/thu-0305-countdown-42-days-184w-2946609','https://www.fifa.com/es/articles/uruguay-en-las-copas-mundiales-planteles-entrenadores-y-resultados','https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-format-evolution-change-history-1930-2026']
+        sources += ['https://www.fifa.com/en/articles/uruguay-1930-tournament-review', 'https://www.fifa.com/en/tournaments/mens/worldcup/articles/1930-world-cup-quiz']
         scenes=read('episode_1930.json')
+        if any(len(s.get('editorial_beats', [])) != 3 for s in scenes):
+            raise ValueError('Uruguay 1930 requires three original factual graphic beats per scene')
     else:
         # An encyclopedia is supplementary research, not a license to use its photos or copy its prose.
         title=f'{year} FIFA World Cup'
@@ -169,7 +172,7 @@ def get_asset(scene, ep, used, hashes, fingerprints=None):
             page=next(iter(data['query']['pages'].values()))
             info=page['imageinfo'][0]
             real_title=page['title']
-            if ep['year']=='intro' and title_key(real_title)!=title_key(title): continue
+            if ep['year'] in ('intro',1930) and title_key(real_title)!=title_key(title): continue
             if real_title in used or info['mime'] not in ('image/jpeg','image/png','image/webp'): continue
             meta=info.get('extmetadata',{})
             lic=license_ok(meta)
@@ -189,6 +192,9 @@ def get_asset(scene, ep, used, hashes, fingerprints=None):
             author=text(meta.get('Artist',{}).get('value')) or 'Unknown author'
             if lic[0].startswith('CC BY') and author=='Unknown author': continue
             credit={'file':real_title.removeprefix('File:'),'author':author,'license':lic[0],'license_url':lic[1],'page':info.get('descriptionurl') or 'https://commons.wikimedia.org/wiki/'+urllib.parse.quote(real_title.replace(' ','_')),'note':'Resized; editorial framing and motion; original source linked.'}
+            if ep['year']==1930:
+                credit['original_source']=text(meta.get('Credit',{}).get('value'))
+                credit['rights_metadata']=text(meta.get('UsageTerms',{}).get('value'))
             used.update([title,real_title]);hashes.add(digest)
             if fingerprints is not None: fingerprints.add(fingerprint)
             print('Licensed archive:',credit['file'],credit['license'])
@@ -234,6 +240,8 @@ def archive_frame(ep,scene,i,part,photo=None,credit=None):
     if photo is not None:
         # Small visible provenance; full attribution is in the description and credits.json.
         archive_label='ARCHIVAL PHOTOGRAPH'
+        if ep['year']==1930:
+            archive_label='ARCHIVAL IMAGE / 1924' if i==2 else 'ARCHIVAL IMAGE / 1930'
         if ep['year']=='intro' and credit:
             labels={'Maradona as Coach 2010.jpg':'MARADONA AS COACH, 2010',
                     'Diego Maradona 2010.jpg':'MARADONA AS COACH, 2010',
@@ -291,6 +299,42 @@ def beat_card(scene, i, part):
     f,ls=fit_lines(d,wording,1520,2,108)
     d.multiline_text((W//2,420),'\n'.join(ls),font=f,fill=GOLD,anchor='ma',align='center',spacing=14)
     d.text((W//2,760),scene['fact'],font=font(33,True),fill=WHITE,anchor='mm')
+    return img
+
+def history_1930_card(scene, i, part):
+    """Original editorial graphics: distinct facts, no simulated or repeated match footage."""
+    img=Image.new('RGB',(W,H),BG); d=ImageDraw.Draw(img)
+    tint=(45,62,70)
+    d.rectangle((95,110,W-95,892),outline=tint,width=3)
+    d.line((W//2,110,W//2,892),fill=tint,width=3)
+    d.ellipse((W//2-180,321,W//2+180,681),outline=tint,width=3)
+    d.text((125,145),'WORLD CUP CHRONICLES  /  URUGUAY 1930',font=font(29,True),fill=GOLD)
+    d.text((W//2,234),scene['heading'].upper(),font=font(42,True),fill=WHITE,anchor='mm')
+    d.line((W//2-90,301,W//2+90,301),fill=GOLD,width=5)
+    beats=scene['editorial_beats']
+    if i in (9,10):
+        # Original score progression: Uruguay always appears first.
+        scores=('1–0','1–1','1–2') if i==9 else ('2–2','3–2','4–2')
+        names=('DORADO','PEUCELLE','STÁBILE') if i==9 else ('CEA','IRIARTE','CASTRO')
+        d.text((W//2,355),'URUGUAY  —  ARGENTINA',font=font(35,True),fill=MUTED,anchor='mm')
+        for j,(score,name) in enumerate(zip(scores,names)):
+            cx=430+j*530
+            d.rounded_rectangle((cx-226,410,cx+226,692),radius=18,fill=(27,38,47),outline=GOLD if j==(part-1)%3 else tint,width=4)
+            d.text((cx,500),score,font=font(102,True),fill=GOLD if j==(part-1)%3 else WHITE,anchor='mm')
+            d.text((cx,620),name,font=font(33,True),fill=WHITE,anchor='mm')
+        d.text((W//2,755),'HALF-TIME' if i==9 else 'FULL-TIME',font=font(39,True),fill=GOLD,anchor='mm')
+    elif i in (3,4,6,7):
+        # Three compact factual items make the tournament structure easy to follow.
+        for j,label in enumerate(beats):
+            y=370+j*145
+            d.rounded_rectangle((240,y,1680,y+115),radius=10,fill=(27,38,47))
+            f,ls=fit_lines(d,label,1290,1,58)
+            d.text((W//2,y+58),ls[0],font=f,fill=GOLD if j==(part-1)%3 else WHITE,anchor='mm')
+    else:
+        wording=beats[(part-2)%len(beats)]
+        f,ls=fit_lines(d,wording,1520,3,118)
+        d.multiline_text((W//2,400),'\n'.join(ls),font=f,fill=GOLD,anchor='ma',align='center',spacing=14)
+        d.text((W//2,760),scene['fact'],font=font(34,True),fill=WHITE,anchor='mm')
     return img
 
 def viewer_question(ep,scene,photo=None):
@@ -412,11 +456,12 @@ def segment(frame,target,seconds=5,*,frames=None,reverse=False,still=False,detai
     # Scale before zoom-pan to avoid low-resolution motion jitter.
     ff('-i',frame,'-vf',f'scale=3840:2160,zoompan=z={zoom}:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d={frames}:s={W}x{H}:fps={FPS}', '-frames:v',frames,'-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2',target)
 
-def shot_lengths(scene_frames):
-    # Choose the closest possible number of cuts to five seconds, preserving every frame.
-    count=max(1, round(scene_frames/(5*FPS)))
-    while scene_frames/count>6*FPS: count+=1
-    while count>1 and scene_frames/count<4*FPS: count-=1
+def shot_lengths(scene_frames, historical=False):
+    # Give fragile 1930 photographs room to be seen; other edits retain the five-second pace.
+    target, upper, lower=(7.5,10,5) if historical else (5,6,4)
+    count=max(1, round(scene_frames/(target*FPS)))
+    while scene_frames/count>upper*FPS: count+=1
+    while count>1 and scene_frames/count<lower*FPS: count-=1
     return [round((i+1)*scene_frames/count)-round(i*scene_frames/count) for i in range(count)]
 
 def get_motion(scene, used, hashes):
@@ -495,6 +540,7 @@ async def produce(ep):
             photos[i-1].append((photo,credit));credits.append({'scene':i,**credit})
     for i in (3,4,5,7,8,9,10,11,1,2,6,12):
         if len(credits)>=(15 if ep['year']=='intro' else 18): break
+        if ep['year']==1930 and i==SCENES: continue  # reserve the last cut for the viewer question
         if not photos[i-1]: continue
         photo,credit=get_asset(scenes[i-1],ep,used,hashes,fingerprints)
         if credit:
@@ -517,6 +563,8 @@ async def produce(ep):
             raise RuntimeError(f'Intro requires 11 licensed photographs across at least 9 scenes; missing required scenes: {missing}')
         if graphic_fallbacks:
             print('Using original historical graphics for scenes without licensed photos:',graphic_fallbacks,flush=True)
+    if ep['year']==1930:
+        graphic_fallbacks=[i for i in range(1,13) if not photos[i-1]]
     write(OUT/'visual_coverage.json',{'photo_scenes':[i for i,x in enumerate(photos,1) if x],
           'original_graphic_scenes':graphic_fallbacks,'closing_question_scene':12,'unique_photos':photo_count,'licensed_motion_scenes':list(motion)})
     if photo_count<(12 if ep['year']==1930 else 6) or coverage<(9 if ep['year']==1930 else 5):
@@ -532,7 +580,7 @@ async def produce(ep):
         print(f'Editing scene {i}/{SCENES}',flush=True)
         wav,caps=render_speech(spoken,pace,scene_frames,i,frame_offset/FPS)
         audio.append(wav);captions.extend(caps);frame_offset+=scene_frames
-        lengths=shot_lengths(scene_frames)
+        lengths=shot_lengths(scene_frames,ep['year']==1930)
         photo_queue=list(shots)
         for part,count in enumerate(lengths,1):
             clip=WORK/f'clip_{i:02d}_{part}.mp4'
@@ -547,6 +595,13 @@ async def produce(ep):
                     if credit:
                         if credit['file'] in shown: raise RuntimeError('Repeated picture in edit')
                         shown.add(credit['file'])
+                elif ep['year']==1930:
+                    # A unique archive image only once. If two photos exist, separate them with verified editorial graphics.
+                    take_photo=bool(photo_queue) and (part==1 or (i!=SCENES and part==len(lengths))) and not (i==SCENES and part==len(lengths))
+                    photo,credit=photo_queue.pop(0) if take_photo else (None,None)
+                    if credit:
+                        if credit['file'] in shown: raise RuntimeError('Repeated picture in 1930 edit')
+                        shown.add(credit['file'])
                 else:
                     photo,credit=shots[(part-1)%len(shots)] if shots else (None,None)
                 # The last cut features a factual lower third, or the interactive end card.
@@ -555,6 +610,8 @@ async def produce(ep):
                 frame=WORK/f'frame_{i:02d}_{part}.jpg'
                 if ep['year']=='intro' and photo is None:
                     image=viewer_question(ep,scene) if i==SCENES and part==len(lengths) else beat_card(scene,i,part)
+                elif ep['year']==1930 and photo is None:
+                    image=viewer_question(ep,scene) if i==SCENES and part==len(lengths) else history_1930_card(scene,i,part)
                 else:
                     image=graphic(ep,scene,i,style,photo,credit)
                 image.save(frame,quality=95)
@@ -562,7 +619,8 @@ async def produce(ep):
                 segment(frame,clip,frames=count,reverse=part%2==0,detail=part>1 and len(shots)==1 and style==2,still=photo is None or style==3 or i==SCENES or (i==1 and part==1))
             segments.append(clip)
     write(OUT/'shot_plan.json',shot_log)
-    if ep['year']=='intro' and (len(shown)!=sum(s['kind']=='photo' for s in shot_log) or len(shown)<11): raise RuntimeError('Photo uniqueness or coverage gate failed')
+    if ep['year'] in ('intro',1930) and (len(shown)!=sum(s['kind']=='photo' for s in shot_log) or len(shown)<(12 if ep['year']==1930 else 11)): raise RuntimeError('Photo uniqueness or coverage gate failed')
+    if ep['year']==1930 and shot_log[-1]['kind']!='graphic': raise RuntimeError('Viewer question end card missing')
     concat(segments,WORK/'picture.mp4','video');concat(audio,WORK/'voice.wav','audio')
     ass(captions)
     mix_inputs=[]
@@ -576,7 +634,7 @@ async def produce(ep):
         print('Licensed music unavailable; voice-only preview:',type(e).__name__,flush=True)
     write(OUT/'music_credit.json',music_credit)
     ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix_inputs,'-filter_complex_threads','2','-filter_complex',f'[0:v]ass={WORK/"captions.ass"}[v];'+audio_filter,'-map','[v]','-map','[a]','-t','240','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','192k','-movflags','+faststart',OUT/'episode.mp4')
-    report=verify(OUT/'episode.mp4');report.update({'production_version':PRODUCTION_VERSION,'caption_font_px':CAPTION_SIZE,'photo_repetition_checked':ep['year']=='intro','rendered_unique_photos':len(shown) if ep['year']=='intro' else photo_count,'unique_archive_photos':photo_count,'licensed_video_scenes':list(motion),'shot_count':len(segments),'shot_duration_min':round(min(min(shot_lengths(f)) for f in frames)/FPS,2),'shot_duration_max':round(max(max(shot_lengths(f)) for f in frames)/FPS,2),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
+    report=verify(OUT/'episode.mp4');report.update({'production_version':PRODUCTION_VERSION,'caption_font_px':CAPTION_SIZE,'photo_repetition_checked':ep['year'] in ('intro',1930),'rendered_unique_photos':len(shown) if ep['year'] in ('intro',1930) else photo_count,'unique_archive_photos':photo_count,'licensed_video_scenes':list(motion),'shot_count':len(segments),'shot_duration_min':round(min(min(shot_lengths(f,ep['year']==1930)) for f in frames)/FPS,2),'shot_duration_max':round(max(max(shot_lengths(f,ep['year']==1930)) for f in frames)/FPS,2),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
     with (OUT/'episode.mp4').open('rb') as f: report['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
     report['year']=ep['year']
     # Use a readable alternate crop for the thumbnail, with clear episode and archive credit retained.
@@ -588,6 +646,9 @@ async def produce(ep):
     else:
         title=f'World Cup Chronicles EP{ep["number"]:02d} | {ep["year"]}: {ep["angle"]}'
         summary=f'Episode {ep["number"]:02d} — {ep["year"]} World Cup in {ep["host"]}. Winner: {ep["winner"]}; runner-up: {ep["runner_up"]}.'
+        if ep['year']==1930:
+            title='World Cup Chronicles EP02 | Uruguay 1930: The First World Cup'
+            summary='The first World Cup, the epic Uruguay–Argentina final, and the birth of football’s greatest tournament. Discover how the hosts came from behind to claim the first FIFA World Cup title. Next episode: Italy 1934.'
     desc=summary+'\n\nQUESTION OF THE EPISODE: '+scenes[-1]['question']+' Tell us your answer in the comments.\n\nIndependent historical documentary, not affiliated with FIFA. Archival photographs, original animated graphics and, where available, licensed contextual footage; no official match-video rights are implied.\n\nHistorical references:\n'+'\n'.join(sources)+'\n\nArchive credits (resized, reframed, animated or excerpted):\n'+'\n'.join(f'{c["author"]} / {c["license"]} {c["license_url"]} / {c["page"]}' for c in credits)+'\n\n#WorldCup #FootballHistory #Documentary'
     if music_credit:
         desc+='\n\nMusic: '+music_credit['title']+' — '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']+' (trimmed, faded, mixed).'

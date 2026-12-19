@@ -2,10 +2,16 @@
   {
     "heading": "Where it all began",
     "fact": "1930  /  MONTEVIDEO",
-    "narration": "Before the familiar spectacle of the modern World Cup, there was an experiment on the banks of the River Plate. In nineteen thirty, thirteen national teams gathered in Uruguay to compete for something no football team had ever won: the world championship.",
+    "narration": "Imagine the first World Cup: a single host city, thirteen teams, and a trophy nobody had ever lifted. In July nineteen thirty, Uruguay welcomed football's newest experiment. By the end, its own players would become the first FIFA World Cup champions.",
     "files": [
       "Estadio Centenario 1930.jpg",
-      "Jugadores argentinos montevideo.jpg"
+      "Uruguay 1930 World Cup.jpg",
+      "Delegados en el Mundial 1930, Los Sports, 1930-07-25 (385).jpg"
+    ],
+    "editorial_beats": [
+      "13 nations. One city.",
+      "The first FIFA World Cup",
+      "Montevideo, Uruguay"
     ]
   },
   {
@@ -15,27 +21,41 @@
     "files": [
       "Uruguay1924 olympic.jpg",
       "Uruguay en los Juegos Olímpicos de París 1924, Los Sports, 1924-06-27 (68) 01.jpg",
-      "Uruguay en los Juegos Olímpicos de París 1924, Los Sports, 1924-06-27 (68) 02.jpg",
-      "Uruguayan team in 1930 football world cup.jpg"
+      "Uruguay en los Juegos Olímpicos de París 1924, Los Sports, 1924-06-27 (68) 02.jpg"
+    ],
+    "editorial_beats": [
+      "Paris 1924: Olympic gold",
+      "Amsterdam 1928: Olympic gold",
+      "Uruguay hosts the first edition"
     ]
   },
   {
     "heading": "Across the Atlantic",
     "fact": "13 NATIONAL TEAMS",
-    "narration": "Unlike today's qualification campaigns, the opening tournament depended on invitations. International travel was a much greater commitment then, and only four European teams made the long journey. Those who crossed the Atlantic were boarding a voyage into football history, not simply travelling to another match.",
+    "narration": "There were no qualifying matches. Teams came by invitation, and just four European nations made the journey. France, Belgium and Romania travelled aboard the Conte Verde, alongside FIFA president Jules Rimet. Yugoslavia crossed the ocean separately. For those players, reaching Uruguay was an adventure in itself.",
     "files": [
       "Jules Rimet et l'équipe de France de football, en partance pour la Coupe du Monde à Montevideo en 1930.jpg",
       "Delegación de Francia en el Mundial 1930, Los Sports, 1930-07-25 (385).jpg"
+    ],
+    "editorial_beats": [
+      "Invitations, not qualifiers",
+      "Four European teams",
+      "A voyage across the Atlantic"
     ]
   },
   {
     "heading": "A new stage",
     "fact": "3 VENUES  /  1 CITY",
-    "narration": "All matches took place in Montevideo, at three grounds. The newly built Estadio Centenario became the great centerpiece. The tournament was concentrated in one city, creating an intimate competition where visiting nations, local supporters and players shared the same football atmosphere.",
+    "narration": "Every match took place in Montevideo. The tournament used the Pocitos stadium and Gran Parque Central before the new Estadio Centenario opened on July eighteenth. Built for the occasion, the Centenario became the great centerpiece of the first championship.",
     "files": [
       "0086FMHD.jpg",
-      "Rimet y Jude, Los Sports, 1930-08-01 (386).jpg",
-      "Estadio Centenario 1930.jpg"
+      "Argentina-France, 1930 - 2.jpg",
+      "Rimet y Jude, Los Sports, 1930-08-01 (386).jpg"
+    ],
+    "editorial_beats": [
+      "Estadio Centenario",
+      "Gran Parque Central",
+      "Estadio Pocitos"
     ]
   },
   {
@@ -47,6 +67,11 @@
       "France v mexico 1930 01.jpg",
       "Mexico 1930 vs france.jpg",
       "Francia v México, Los Sports, 1930-07-25 (385) 02.jpg"
+    ],
+    "editorial_beats": [
+      "France 4–1 Mexico",
+      "Lucien Laurent: first World Cup goal",
+      "13 July 1930"
     ]
   },
   {
@@ -57,6 +82,11 @@
       "Uruguay en el Mundial 1930, Los Sports, 1930-08-01 (386).jpg",
       "Peru v uruguay.jpg",
       "Uruguay v Peru, Los Sports, 1930-08-01 (386) 02.jpg"
+    ],
+    "editorial_beats": [
+      "Uruguay 1–0 Peru",
+      "Uruguay 4–0 Romania",
+      "Uruguay advances"
     ]
   },
   {
@@ -68,6 +98,11 @@
       "Argentina vs usa gol stabile.jpg",
       "Uruguay v Yugoslavia, Los Sports, 1930-08-08 (387) 01.jpg",
       "Yugoslavia nationalteam 1930.jpg"
+    ],
+    "editorial_beats": [
+      "Uruguay 6–1 Yugoslavia",
+      "Argentina 6–1 United States",
+      "A River Plate final"
     ]
   },
   {
@@ -75,10 +110,15 @@
     "fact": "URUGUAY vs ARGENTINA",
     "narration": "The final brought the two teams to the Centenario on July thirtieth. It was more than a championship match. Across the River Plate stood two proud football traditions, and for the first time, one of them would be recognized as the champion of this new worldwide competition.",
     "files": [
-      "Nasazzi ferreira.jpg",
-      "Argentina en el Mundial 1930, Los Sports, 1930-08-08 (387).jpg",
+      "Nasazzi ferreira final.jpg",
       "Argentina lineup v uruguay 1930.jpg",
-      "Nasazzi ferreira final.jpg"
+      "Nasazzi ferreira.jpg",
+      "Argentina en el Mundial 1930, Los Sports, 1930-08-08 (387).jpg"
+    ],
+    "editorial_beats": [
+      "30 July 1930",
+      "Uruguay vs Argentina",
+      "Estadio Centenario"
     ]
   },
   {
@@ -89,6 +129,11 @@
       "Dorado gol uruguay.jpg",
       "Peucelle gol vs uruguay.jpg",
       "Stabile goal v uruguay 1930.jpg"
+    ],
+    "editorial_beats": [
+      "Dorado puts Uruguay ahead",
+      "Peucelle and Stábile reply",
+      "Half-time: Uruguay 1–2 Argentina"
     ]
   },
   {
@@ -99,6 +144,11 @@
       "Uruguay argentina gol cea.jpg",
       "Uruguay argentina gol iriarte.jpg",
       "Uruguay argentina final.jpg"
+    ],
+    "editorial_beats": [
+      "Cea equalises: 2–2",
+      "Iriarte puts Uruguay ahead: 3–2",
+      "Castro seals it: 4–2"
     ]
   },
   {
@@ -106,19 +156,30 @@
     "fact": "CHAMPIONS  /  URUGUAY",
     "narration": "The victory established Uruguay as the first World Cup champion. What had begun as a tournament with thirteen participants had ended with a result that captured the imagination of football supporters far beyond Montevideo. The competition's future was not guaranteed, but its first edition had given it a powerful foundation.",
     "files": [
+      "Uruguay 1930 festejando su victoria.jpg",
       "Uruguay national football team 1930.jpg",
       "Uruguay celebra argentina.jpg",
-      "Uruguay 1930 festejando su victoria.jpg"
+      "Uruguay en el Mundial 1930, Los Sports, 1930-08-08 (387).jpg"
+    ],
+    "editorial_beats": [
+      "Uruguay: first world champions",
+      "The title stays in Montevideo",
+      "A new football tradition"
     ]
   },
   {
     "heading": "The story continues",
     "fact": "NEXT EPISODE  /  ITALY 1934",
-    "narration": "Uruguay's triumph created the first chapter of a story that would span generations and continents. Next, we travel to Italy in nineteen thirty-four. But first, which moment from the 1930 World Cup surprised you most? Tell us in the comments, and join us for the next chapter.",
+    "narration": "Uruguay had turned a football experiment into a world championship. In our next chapter, we travel to Italy in nineteen thirty-four, where the tournament would face new challenges. At half-time, would you have backed Uruguay or Argentina? Tell us in the comments, and join us next time.",
     "files": [
       "Fans uruguayos celebrando.jpg",
       "Uruguay celebra argentina.jpg"
     ],
-    "question": "Which moment from the 1930 World Cup surprised you most?"
+    "question": "At half-time, would you have backed Uruguay or Argentina?",
+    "editorial_beats": [
+      "The next chapter: Italy 1934",
+      "The story continues",
+      "Answer in the comments"
+    ]
   }
 ]
