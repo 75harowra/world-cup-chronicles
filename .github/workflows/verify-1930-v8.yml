@@ -1,0 +1,46 @@
+name: EP02 - Verify the already rendered new soundtrack
+on:
+  push:
+    branches: [preview-1930-v8]
+    paths: ['.github/workflows/verify-1930-v8.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: EP02-v8-diagnostics
+          path: output/
+          run-id: 50459669528
+          github-token: ${{ github.token }}
+      - name: Install independent recognition engine and FFmpeg
+        run: |
+          python -m pip install faster-whisper
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Transcribe the actual audio decoded with FFmpeg
+        run: python verify_voice.py
+      - name: Save verified new episode and evidence
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EP02-URUGUAY-1930-V8-NEW-AUDIO
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save diagnostic files only
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EP02-voice-check-diagnostics
+          path: |
+            output/voice_verification.json
+            output/voice_transcript.txt
+          if-no-files-found: ignore
