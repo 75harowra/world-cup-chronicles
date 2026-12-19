@@ -24,8 +24,13 @@ def normalize(s):
     return re.findall(r"[a-z0-9]+",s)
 ratio=SequenceMatcher(None,normalize(script),normalize(spoken),autojunk=False).ratio()
 start=SequenceMatcher(None,normalize(expected['scenes'][0]['narration'])[:12],normalize(spoken)[:12],autojunk=False).ratio()
-passed=(ratio>=.68 and start>=.6 and 'uruguay' in opening.lower() and bool(re.search(r'episode\s+(two|2)',opening,re.I)))
-record={'voice_model':'faster-whisper base.en, independent ASR','file_sha256':quality['sha256'],'opening':opening,'recognized_script_similarity':round(ratio,4),'opening_word_similarity':round(start,4),'passed':passed,'segments':segments}
+intro=' '.join(s['narration'] for s in json.loads(Path('episode_intro.json').read_text()))
+intro_ratio=SequenceMatcher(None,normalize(intro),normalize(spoken),autojunk=False).ratio()
+visual=json.loads((out/'intro_comparison.json').read_text())
+assert not visual['rendered_intro_file_overlap']
+assert quality['production_version']==9 and quality['year']==1930 and quality['duration']==240.0
+passed=(intro_ratio<.35 and ratio>=.68 and start>=.6 and 'uruguay' in opening.lower() and bool(re.search(r'episode\s+(two|2)',opening,re.I)))
+record={'voice_model':'faster-whisper base.en, independent ASR','file_sha256':quality['sha256'],'opening':opening,'recognized_script_similarity':round(ratio,4),'opening_word_similarity':round(start,4),'intro_audio_similarity':round(intro_ratio,4),'passed':passed,'segments':segments}
 (out/'voice_verification.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n')
 (out/'voice_transcript.txt').write_text(spoken+'\n')
 print(json.dumps({k:v for k,v in record.items() if k!='segments'},ensure_ascii=False),flush=True)
@@ -33,4 +38,4 @@ if not passed:raise RuntimeError('Actual audio did not match the episode-two scr
 quality['audio_transcript_verified']=True
 quality['spoken_script_similarity']=round(ratio,4)
 (out/'quality.json').write_text(json.dumps(quality,indent=2)+'\n')
-video.rename(out/'EPISODE_02_URUGUAY_1930_V8_NEW.mp4')
+video.rename(out/'EPISODE_02_URUGUAY_1930_V9.mp4')
