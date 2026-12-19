@@ -1,0 +1,33 @@
+"""Transcribe the actual mixed video soundtrack using an independent local model."""
+import json,re,hashlib
+from pathlib import Path
+from difflib import SequenceMatcher
+from faster_whisper import WhisperModel
+
+out=Path('output')
+expected=json.loads((out/'script.json').read_text())
+assert expected['episode']['year']==1930 and expected['episode']['number']==2
+video=out/'episode.mp4'
+quality=json.loads((out/'quality.json').read_text())
+assert hashlib.file_digest(video.open('rb'),'sha256').hexdigest()==quality['sha256']
+model=WhisperModel('base.en',device='cpu',compute_type='int8',cpu_threads=4)
+segments,_=model.transcribe(str(video),language='en',beam_size=3,vad_filter=True,condition_on_previous_text=False)
+segments=[{'start':round(s.start,2),'end':round(s.end,2),'text':s.text.strip()} for s in segments]
+spoken=' '.join(s['text'] for s in segments)
+opening=' '.join(s['text'] for s in segments if s['start']<15)
+script=' '.join(s['narration'] for s in expected['scenes'])
+def normalize(s):
+    s=s.lower().replace('1930','nineteen thirty').replace('episode 2','episode two')
+    return re.findall(r"[a-z0-9]+",s)
+ratio=SequenceMatcher(None,normalize(script),normalize(spoken),autojunk=False).ratio()
+start=SequenceMatcher(None,normalize(expected['scenes'][0]['narration'])[:12],normalize(spoken)[:12],autojunk=False).ratio()
+passed=(ratio>=.68 and start>=.6 and 'uruguay' in opening.lower() and bool(re.search(r'episode\s+(two|2)',opening,re.I)))
+record={'voice_model':'faster-whisper base.en, independent ASR','file_sha256':quality['sha256'],'opening':opening,'recognized_script_similarity':round(ratio,4),'opening_word_similarity':round(start,4),'passed':passed,'segments':segments}
+(out/'voice_verification.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n')
+(out/'voice_transcript.txt').write_text(spoken+'\n')
+print(json.dumps({k:v for k,v in record.items() if k!='segments'},ensure_ascii=False),flush=True)
+if not passed:raise RuntimeError('Actual audio did not match the episode-two script')
+quality['audio_transcript_verified']=True
+quality['spoken_script_similarity']=round(ratio,4)
+(out/'quality.json').write_text(json.dumps(quality,indent=2)+'\n')
+video.rename(out/'EPISODE_02_URUGUAY_1930_V8_NEW.mp4')
