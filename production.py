@@ -540,7 +540,7 @@ def map_1930(target, frames, scene_no):
           [(-11,36),(-10,44),(-5,48),(3,51),(9,55),(16,58),(29,65),(45,60),(45,37),(29,36),(17,40),(11,44),(3,43)],
           [(-17,15),(-13,31),(-6,35),(9,37),(25,32),(35,18),(43,10),(50,1),(39,-13),(32,-30),(18,-35),(10,-23),(1,-5),(-8,5)]]
         for poly in continents: d.polygon([project(*p) for p in poly],fill=land,outline=coast,width=2)
-        start=project(5,44);end=project(-56.16,-34.9)
+        start=project(-4,47);end=project(-56.16,-34.9)
         ctrl=project(-13,-16)
         title='ACROSS THE ATLANTIC'; a='EUROPE'; b='MONTEVIDEO'
         d.text((418,238),'ATLANTIC OCEAN',font=font(18),fill=(156,182,188),anchor='mm')
@@ -559,7 +559,14 @@ def map_1930(target, frames, scene_no):
         d.ellipse((p[0]-5,p[1]-5,p[0]+5,p[1]+5),fill=ink)
         d.text((p[0]+offset[0],p[1]+offset[1]),label,font=font(17,True),fill=ink,anchor='rs' if offset[1]<0 else 'rt',stroke_width=2,stroke_fill=(20,38,47))
     steps=120
-    route=[((1-t)**2*start[0]+2*(1-t)*t*ctrl[0]+t*t*end[0],(1-t)**2*start[1]+2*(1-t)*t*ctrl[1]+t*t*end[1]) for t in (k/steps for k in range(steps+1))]
+    if scene_no==3:
+        marks=[start]+[project(*p) for p in [(-11,44),(-15,36),(-20,25),(-27,13),(-30,0),(-32,-13),(-39,-24),(-48,-32)]]+[end]
+        route=[]
+        for point_a,point_b in zip(marks,marks[1:]):
+            route.extend((point_a[0]+(point_b[0]-point_a[0])*k/14,point_a[1]+(point_b[1]-point_a[1])*k/14) for k in range(14))
+        route.append(end);steps=len(route)-1
+    else:
+        route=[((1-t)**2*start[0]+2*(1-t)*t*ctrl[0]+t*t*end[0],(1-t)**2*start[1]+2*(1-t)*t*ctrl[1]+t*t*end[1]) for t in (k/steps for k in range(steps+1))]
     # A growing route and travelling marker, not a pan over a static slide.
     cmd=['ffmpeg','-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','960x540','-r','15','-i','-','-vf','scale=1920:1080:flags=bicubic,fps=30','-frames:v',str(frames),'-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2',str(target)]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
