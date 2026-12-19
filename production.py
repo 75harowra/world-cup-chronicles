@@ -784,6 +784,24 @@ async def produce(ep):
         raise RuntimeError('Viewer question was already used; create another episode-specific question')
     write(OUT/'script.json',{'episode':ep,'scenes':scenes,'sources':sources})
     credits=[];used=set();hashes=set();fingerprints=set();photos=[[] for _ in scenes]
+    intro_files = ["World Cup Mexico Fan (4708153185).jpg","Estadio Centenario 1930.jpg","Brazil national team 1970.jpg","Maradona as Coach 2010.jpg","Zinedine zidane wcf 2006-edit.jpg","Cristiano Ronaldo Euro2012 training 01.jpg","Argentina 3-3 Francia - Copa Mundial 2022 - Argentina campeón.jpg","Miroslav Klose 2014.jpg","World Cup USA Fans (4718751412).jpg","Soccer City Stadium, Johannesburg, South Africa Detail.jpg","Nasazzi ferreira.jpg","Diego Maradona Argentina 1986 cup Azteca Stadium.jpg","Zinedine Zidane by Tasnim 04.jpg","Uruguay national football team 1930.jpg","Cristiano Ronaldo Euro2012 training 03.jpg"]
+    intro_reference_fingerprints=set()
+    if ep['year']==1930:
+        from difflib import SequenceMatcher
+        intro=read('episode_intro.json')
+        intro_text=' '.join(x['narration'] for x in intro).casefold().split()
+        current_text=' '.join(x['narration'] for x in scenes).casefold().split()
+        similarity=SequenceMatcher(None,intro_text,current_text,autojunk=False).ratio()
+        if similarity>.35 or scenes[-1]['question']==intro[-1]['question']:
+            raise RuntimeError('Episode must differ from the intro script')
+        # Exclude every archive file actually logged during the successful trailer.
+        used.update('File:'+name for name in intro_files)
+        for name in ['Estadio Centenario 1930.jpg','Nasazzi ferreira.jpg','Uruguay national football team 1930.jpg']:
+            photo,credit=get_asset({'files':[name]},{'year':'intro'},set(),set())
+            if photo is not None:
+                intro_reference_fingerprints.add(picture_hash(photo))
+        fingerprints.update(intro_reference_fingerprints)
+        write(OUT/'intro_comparison.json',{'intro_run_id':50387298900,'intro_script_word_similarity':round(similarity,4),'excluded_intro_archive_files':intro_files,'historical_intro_photo_fingerprints_loaded':len(intro_reference_fingerprints),'distinct_question':True})
     # First cover all story beats; then add extra views to increase visual variety without exceeding attribution limits.
     for i,scene in enumerate(scenes,1):
         photo,credit=get_asset(scene,ep,used,hashes,fingerprints)
@@ -886,6 +904,13 @@ async def produce(ep):
                 segment(frame,clip,frames=count,reverse=part%2==0,detail=part>1 and len(shots)==1 and style==2,still=photo is None or style==3 or i==SCENES or (i==1 and part==1))
             segments.append(clip)
     write(OUT/'shot_plan.json',shot_log)
+    if ep['year']==1930:
+        reused={title_key(x['file']) for x in shot_log if x['file']} & {title_key(n) for n in intro_files}
+        if reused: raise RuntimeError('Intro images reused: '+str(reused))
+        comparison=json.loads((OUT/'intro_comparison.json').read_text())
+        comparison['rendered_intro_file_overlap']=sorted(reused)
+        comparison['rendered_asset_count']=sum(bool(x['file']) for x in shot_log)
+        write(OUT/'intro_comparison.json',comparison)
     if ep['year'] in ('intro',1930) and (len(shown)!=sum(bool(s['file']) for s in shot_log if s['kind']!='video') or len(shown)<(16 if ep['year']==1930 else 11)): raise RuntimeError('Photo uniqueness or coverage gate failed')
     if ep['year']==1930:
         if shot_log[-1]['kind']!='question': raise RuntimeError('Viewer question end card missing')
@@ -912,7 +937,7 @@ async def produce(ep):
         print('Licensed music unavailable; voice-only preview:',type(e).__name__,flush=True)
     write(OUT/'music_credit.json',music_credit)
     ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix_inputs,'-filter_complex_threads','2','-filter_complex',f'[0:v]ass={WORK/"captions.ass"}[v];'+audio_filter,'-map','[v]','-map','[a]','-t','240','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','192k','-movflags','+faststart',OUT/'episode.mp4')
-    report=verify(OUT/'episode.mp4');report.update({'production_version':8 if ep['year']==1930 else PRODUCTION_VERSION,'caption_font_px':80 if ep['year']==1930 else CAPTION_SIZE,'photo_repetition_checked':ep['year'] in ('intro',1930),'rendered_unique_photos':len(shown) if ep['year'] in ('intro',1930) else photo_count,'unique_archive_photos':photo_count,'licensed_video_scenes':sorted({x['scene'] for x in shot_log if x['kind']=='video'}),'shot_count':len(segments),'shot_duration_min':min(x['seconds'] for x in shot_log),'shot_duration_max':max(x['seconds'] for x in shot_log),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':'en-US-ChristopherNeural' if ep['year']==1930 else VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
+    report=verify(OUT/'episode.mp4');report.update({'production_version':9 if ep['year']==1930 else PRODUCTION_VERSION,'caption_font_px':80 if ep['year']==1930 else CAPTION_SIZE,'photo_repetition_checked':ep['year'] in ('intro',1930),'rendered_unique_photos':len(shown) if ep['year'] in ('intro',1930) else photo_count,'unique_archive_photos':photo_count,'licensed_video_scenes':sorted({x['scene'] for x in shot_log if x['kind']=='video'}),'shot_count':len(segments),'shot_duration_min':min(x['seconds'] for x in shot_log),'shot_duration_max':max(x['seconds'] for x in shot_log),'scene_photo_coverage':coverage,'original_graphic_scenes':graphic_fallbacks,'picture_first_seconds':round(archive_frames/FPS,2),'narrator':'en-US-ChristopherNeural' if ep['year']==1930 else VOICE,'global_tempo':round(pace,3),'music':music_credit['title'] if music_credit else 'none','viewer_question':scenes[-1]['question'],'editorial_review_required':True})
     with (OUT/'episode.mp4').open('rb') as f: report['sha256']=hashlib.file_digest(f,'sha256').hexdigest()
     report['year']=ep['year']
     if ep['year']==1930: report.update({'animated_map_seconds':14,'licensed_period_video_seconds':sum(x['seconds'] for x in shot_log if x['kind']=='video'),'score_progression_animated':True,'archive_ratio':round(archive_frames/(SECONDS*FPS),3),'text_only_seconds':sum(x['seconds'] for x in shot_log if x['kind']=='question' and not x['file'])})
