@@ -4,12 +4,12 @@ from difflib import SequenceMatcher
 from PIL import Image, ImageDraw
 import production as p
 
-EP={"year":1962,"number":7,"host":"Chile","winner":"Brazil","runner_up":"Chile","result":"5–2"}
+EP={"year":1962,"number":7,"host":"Chile","winner":"Brazil","runner_up":"Czechoslovakia","result":"3–1"}
 SOURCES=[
 "https://www.fifa.com/en/tournaments/mens/worldcup/chile-1962",
 "https://www.fifa.com/en/tournaments/mens/worldcup/articles/chile-1962-world-cup",
 "https://www.fifa.com/en/tournaments/mens/worldcup/chile-1962",
-"https://www.rsssf.org/tables/58full.html",
+"https://www.rsssf.org/tables/62full.html",
 "https://commons.wikimedia.org/wiki/Category:1962_FIFA_World_Cup",
 "https://commons.wikimedia.org/wiki/Category:1962_FIFA_World_Cup_Final"]
 def make_map():
@@ -111,7 +111,7 @@ async def run():
     report=p.verify(video);report.update({"year":1962,"episode":8,"sha256":hashlib.file_digest(video.open("rb"),"sha256").hexdigest(),"unique_archive_photos":len(shown),"photo_scenes":coverage,"archive_seconds":round(sum(a["frames"] for a in log if a["file"])/30,2),"music":score["title"] if score else None,"caption_font_px":80,"question":scenes[-1]["question"],"no_publish":True})
     p.write(p.OUT/"quality.json",report)
     photo,credit=next(a[0] for a in photos if a);p.archive_frame(EP,scenes[0],1,1,photo,credit).resize((1280,720)).save(p.OUT/"thumbnail.jpg",quality=92)
-    desc="Episode 07: Chile 1962. How Brazil won its first World Cup with seventeen-year-old Pele.\n\n"+scenes[-1]["question"]+" Tell us in the comments.\n\nHistorical references:\n"+"\n".join(SOURCES)+"\n\nArchival photo credits (reframed and animated):\n"+"\n".join(f"{c['author']} / {c['license']} {c['license_url']} / {c['page']}" for c in credits)
+    desc="Episode 08: Chile 1962. How Brazil defended its title and Chile made a historic run to the semifinals.\n\n"+scenes[-1]["question"]+" Tell us in the comments.\n\nHistorical references:\n"+"\n".join(SOURCES)+"\n\nArchival photo credits (reframed and animated):\n"+"\n".join(f"{c['author']} / {c['license']} {c['license_url']} / {c['page']}" for c in credits)
     if score:desc+="\nMusic: "+score["title"]+" / "+score["author"]+" / "+score["license"]+" "+score["license_url"]+" / "+score["page"]
     desc+="\nHost-city diagram: original editorial graphic.\n#WorldCup #FootballHistory #Documentary"
     p.write(p.OUT/"metadata.json",{"title":"World Cup Chronicles EP08 | Chile 1962: Brazil's Second Crown","description":desc,"year":1962,"episode":8})
