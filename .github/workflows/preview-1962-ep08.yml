@@ -1,4 +1,5 @@
 name: EP08 Chile 1962 - Isolated verified preview
+# Rebuild after correcting the closing-question validation.
 on:
   push:
     branches: [preview-1962-ep08]
