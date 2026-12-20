@@ -1,0 +1,46 @@
+name: EP07 Sweden 1958 - Isolated verified preview
+on:
+  push:
+    branches: [preview-1958-ep07]
+    paths: ['.github/workflows/preview-1958-ep07.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install rendering dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Validate and render episode seven only
+        run: |
+          python -m py_compile production.py production_1958.py verify_1958.py
+          python production_1958.py
+      - name: Verify actual mixed soundtrack independently
+        run: |
+          python -m venv .asr
+          .asr/bin/python -m pip install faster-whisper
+          .asr/bin/python verify_1958.py
+      - name: Save verified preview
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EP07-SWEDEN-1958-VERIFIED
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save failure diagnostics only
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EP07-diagnostics
+          path: output/
+          if-no-files-found: ignore
+          retention-days: 7
