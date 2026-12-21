@@ -105,12 +105,17 @@ def find_context(scene,min_seconds,used,hashes):
     # Use the existing assistant's curated pool, excluding IDs from its previous stadium short.
     import assistant_stadium_short as stock
     previous={str(x[0]) for pool in stock.POOLS.values() for x in pool}
-    for ident,fps,slug in p.read('assistant_assets.json').get(cat,[]):
+    pools=p.read('assistant_assets.json')
+    related={'crowd':['stadium','fans'],'match':['training','skill'],'goal':['kick','ball']}
+    candidates=[x for c in [cat]+related.get(cat,[]) for x in pools[c]]
+    for ident,fps,slug in candidates:
         name=str(ident)
         if name in used or name in previous:continue
         target=WORK/f'pexels_{ident}.mp4'
-        for rate in dict.fromkeys([fps,25,24,30,60]):
-            url=f'https://videos.pexels.com/video-files/{ident}/{ident}-hd_1280_720_{rate}fps.mp4'
+        rates=list(dict.fromkeys([fps,25,30,24,60]))
+        urls=[f'https://videos.pexels.com/video-files/{ident}/{ident}-hd_{width}_{height}_{rate}fps.mp4' for width,height in [(1280,720),(1920,1080)] for rate in rates]
+        urls.append(f'https://www.pexels.com/download/video/{ident}/')
+        for url in urls:
             try:
                 stock.download(url,target,limit=110*1024*1024)
                 stream=next(x for x in p.probe(target)['streams'] if x['codec_type']=='video')
@@ -119,7 +124,9 @@ def find_context(scene,min_seconds,used,hashes):
                 used.add(name);hashes.add(sha)
                 return target,{'file':name,'author':'Pexels contributor (see source page)','license':'Pexels License','license_url':'https://www.pexels.com/license/','page':f'https://www.pexels.com/video/{slug}-{ident}/','sha256':sha,'note':'Illustrative modern football footage, not the actual 2026 event.'}
             except Exception as e: print('Context candidate rejected:',name,type(e).__name__,flush=True)
-    raise RuntimeError('No approved moving context video for '+scene['heading'])
+    generic={'crowd':(['football supporters','soccer crowd'],['supporters']),'match':(['association football match','soccer match'],['football']),'goal':(['football goal','soccer goal'],['goal'])}
+    queries,anchors=generic[cat]
+    return find_video({'heading':scene['heading'],'queries':queries,'anchors':anchors},None,min_seconds,used,hashes)
 
 
 def find_video(scene, year, min_seconds, used, hashes):
@@ -174,8 +181,9 @@ def caption_file(caps,headings,portrait,context):
 
 
 def clip_video(source,target,frames,w,h):
-    # Fit the whole archival image; no cropping away the action. Portrait uses a dark backdrop.
-    p.ff('-i',source,'-vf',f'scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x10141b,setsar=1,fps={FPS}', '-frames:v',frames,'-an','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p',target)
+    # Portrait uses a full-screen centered crop; landscape preserves the full archival composition.
+    vf=(f'scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h},setsar=1,fps={FPS}' if h>w else f'scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x10141b,setsar=1,fps={FPS}')
+    p.ff('-i',source,'-vf',vf, '-frames:v',frames,'-an','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p',target)
     if abs(p.duration(target)-frames/FPS)>.12:raise RuntimeError('Incomplete moving clip')
 
 
@@ -194,7 +202,7 @@ async def produce(fmt,value,smoke=False):
         folder.mkdir()
     portrait=fmt=='short';w,h=(1080,1920) if portrait else (1920,1080);seconds=30 if portrait else 240
     if portrait:
-        key,story=select_short(value);scenes=story['scenes'];title=story['title'];sources=story['sources'];year=None
+        key,story=('39-days',SHORTS['39-days']) if smoke else select_short(value);scenes=story['scenes'];title=story['title'];sources=story['sources'];year=None
     else:
         ep=select_episode(value);key=str(ep['year']);title=f"World Cup Chronicles EP{ep['number']:02d} | {key}: {ep['angle']}";year=ep['year']
         if smoke:scenes=[{'heading':f'TEST SCENE {i+1}','narration':'Test audio only.'} for i in range(12)];sources=[]
@@ -210,11 +218,12 @@ async def produce(fmt,value,smoke=False):
     else:
         for i,s in enumerate(scenes,1):speech.append(await p.speak(s,i))
     p.SECONDS=seconds;pace,frame_lengths=p.speech_timing(speech)
-    used=set();hashes=set();credits=[];video_parts=[];audio_parts=[];caps=[];headings=[];offset=0;shots=[]
+    previous={} if smoke else p.read('production_history.json')
+    used=set(previous.get('previous_video_ids',[]));hashes=set(previous.get('previous_video_hashes',[]));credits=[];video_parts=[];audio_parts=[];caps=[];headings=[];offset=0;shots=[]
     for i,(scene,spoken,frames) in enumerate(zip(scenes,speech,frame_lengths),1):
         wav,c=p.render_speech(spoken,pace,frames,i,offset/FPS);audio_parts.append(wav);caps.extend(c)
-        # Two distinct clips per long scene; Shorts use one unique clip per beat.
-        count=1 if portrait else 2
+        # Two distinct moving clips per narrative beat, with short dynamic cuts.
+        count=2
         for j in range(count):
             frames_part=round((j+1)*frames/count)-round(j*frames/count)
             if smoke:
