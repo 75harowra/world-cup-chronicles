@@ -262,6 +262,41 @@ def verify(path,w,h,seconds):
     return {'width':w,'height':h,'duration':float(data['format']['duration']),'audio_verified':True,'captions_added':True}
 
 
+def render_editorial_motion(scene,target,frames,variant):
+    """Original animated tactical illustration, explicitly not match footage."""
+    import math
+    from PIL import Image,ImageDraw,ImageFont
+    W0,H0=960,540
+    bold='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+    regular='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+    title=ImageFont.truetype(bold,28);fact=ImageFont.truetype(bold,36);small=ImageFont.truetype(regular,17)
+    proc=subprocess.Popen(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','960x540','-r','30','-i','-','-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p',str(target)],stdin=subprocess.PIPE)
+    try:
+        for i in range(frames):
+            t=i/max(1,frames-1)
+            im=Image.new('RGB',(W0,H0),(12,20,29));d=ImageDraw.Draw(im)
+            d.text((40,27),'WORLD CUP CHRONICLES  /  1974',font=small,fill=(245,203,70))
+            d.text((40,58),scene['heading'],font=title,fill=(242,244,248))
+            d.rounded_rectangle((40,108,920,420),radius=12,fill=(24,67,52),outline=(125,165,144),width=2)
+            for x in range(40,920,88):d.rectangle((x,110,min(x+44,918),418),fill=(28,75,57))
+            d.rectangle((75,130,885,398),outline=(166,194,177),width=2)
+            d.line((480,130,480,398),fill=(166,194,177),width=2);d.ellipse((432,216,528,312),outline=(166,194,177),width=2)
+            d.rectangle((75,195,180,333),outline=(166,194,177),width=2);d.rectangle((780,195,885,333),outline=(166,194,177),width=2)
+            for team,col in [(0,(255,136,35)),(1,(241,240,229))]:
+                for n in range(8):
+                    base_x=175+(n//3)*110 if team==0 else 785-(n//3)*110
+                    base_y=170+(n%3)*94
+                    x=base_x+18*math.sin(2*math.pi*t+variant+n*.7+team);y=base_y+10*math.cos(2*math.pi*t+n*.6)
+                    d.ellipse((x-10,y-10,x+10,y+10),fill=col,outline=(8,15,20),width=2)
+            d.text((40,442),scene['fact'],font=fact,fill=(245,203,70))
+            d.text((40,498),'ANIMATED TACTICAL ILLUSTRATION — NOT ORIGINAL MATCH FOOTAGE',font=small,fill=(205,218,226))
+            proc.stdin.write(im.tobytes())
+        proc.stdin.close()
+        if proc.wait(timeout=120):raise RuntimeError('Editorial animation encoding failed')
+    except BaseException:
+        proc.kill();proc.wait();raise
+
+
 async def produce(fmt,value,smoke=False):
     global OUT,WORK
     if smoke: OUT=ROOT/'smoke_output';WORK=ROOT/'smoke_work'
@@ -315,13 +350,23 @@ async def produce(fmt,value,smoke=False):
                 credit={'file':source.name,'note':'SYNTHETIC TEST ONLY'}
             else:
                 role=scene['visual_categories'][j]
-                source,credit=find_context({**scene,'context_category':role,'context_only':True},frames_part/FPS,used,hashes)
+                try:
+                    source,credit=find_context({**scene,'context_category':role,'context_only':True},frames_part/FPS,used,hashes)
+                except RuntimeError:
+                    if not extended:raise
+                    # Preserve all available genuine video; fill only unavailable late shots with original moving diagrams.
+                    if i<13 or sum(bool(c.get('editorial_animation')) for c in credits)>=8:raise
+                    source=WORK/f'editorial_{i:02d}_{j}.mp4'
+                    render_editorial_motion(scene,source,frames_part+6,i*2+j)
+                    credit={'file':f'1974-330-original-animation-{i}-{j}','author':'World Cup Chronicles','license':'Original editorial animation','page':'','editorial_animation':True,'category':'tactical illustration','note':'Original animated explanatory graphic; not actual match footage.'}
             dest=WORK/f'clip_{i:02d}_{j}.mp4';clip_video(source,dest,frames_part,w,h);video_parts.append(dest);credits.append(credit)
-            shots.append({'scene':i,'file':credit['file'],'frames':frames_part,'kind':'video','scene_heading':scene['heading'],'category':credit.get('category','fixture')})
+            shots.append({'scene':i,'file':credit['file'],'frames':frames_part,'kind':'animation' if credit.get('editorial_animation') else 'video','scene_heading':scene['heading'],'category':credit.get('category','fixture')})
         begin=offset/FPS;offset+=frames
         headings.append((begin,offset/FPS if portrait else min(offset/FPS,begin+4),scene['heading'],scene.get('accent',scene.get('fact',''))))
         p.write(OUT/'shot_plan.json',shots);p.write(OUT/'credits.json',credits)
     if len({s['file'] for s in shots})!=len(shots) or sum(s['frames'] for s in shots)!=seconds*FPS:raise RuntimeError('Duplicate video or duration mismatch')
+    real_ratio=sum(x['frames'] for x in shots if x['kind']=='video')/(seconds*FPS)
+    if not smoke and (real_ratio < (.73 if extended else 1.0)):raise RuntimeError('Insufficient moving real footage')
     p.concat(video_parts,WORK/'picture.mp4','video');p.concat(audio_parts,WORK/'voice.wav','audio')
     subs=caption_file(caps,headings,portrait,not smoke)
     output=OUT/('short.mp4' if portrait else 'episode.mp4')
@@ -333,13 +378,13 @@ async def produce(fmt,value,smoke=False):
         except Exception as e: print('Licensed music not available; voice-only preview:',type(e).__name__)
     visual_filter=(f'drawbox=x=0:y=1100:w=iw:h=365:color=black@0.60:t=fill,drawbox=x=465:y=1140:w=80:h=5:color=0xF5CB46:t=fill,' if portrait else '')+f'ass={subs}'
     p.ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix,'-filter_complex_threads','2','-filter_complex',f'[0:v]{visual_filter}[v];'+audio_filter,'-map','[v]','-map','[a]','-t',seconds,'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output)
-    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3.1','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'revision':revision,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
+    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3.1','format':fmt,'id':key,'video_ratio':1.0,'real_footage_ratio':round(real_ratio,4),'animation_clips':sum(x['kind']=='animation' for x in shots),'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'revision':revision,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
     footage_credit_lines=[]
     for credit in credits:
         if credit.get('license')=='Pexels License':
             footage_credit_lines.append(f"{credit.get('author','Pexels contributor')} | {credit.get('page','')}")
         else:footage_credit_lines.append(f"{credit.get('author','')} | {credit.get('license','')} | {credit.get('page','')}")
-    desc=title+'\n\nIndependent football documentary. All contextual footage is illustrative, not tournament match broadcasts. Watch and share your favorite moment in the comments.\n\nSources:\n'+'\n'.join(sources)+'\n\nFootage credits:\n'+'\n'.join(footage_credit_lines)+'\nPexels footage license: https://www.pexels.com/license/'+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
+    desc=title+'\n\nIndependent football documentary. All contextual footage and any original tactical animations are illustrative, not tournament match broadcasts. Watch and share your favorite moment in the comments.\n\nSources:\n'+'\n'.join(sources)+'\n\nFootage credits:\n'+'\n'.join(footage_credit_lines)+'\nPexels footage license: https://www.pexels.com/license/'+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
     if music_credit: desc+='\nMusic: '+music_credit['title']+' / '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']
     p.write(OUT/'music_credit.json',music_credit)
     if not smoke and len(desc.encode('utf-8'))>5000:raise RuntimeError('Credits exceed YouTube description limit')
