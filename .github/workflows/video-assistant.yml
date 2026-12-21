@@ -52,13 +52,13 @@ jobs:
           python -m py_compile production.py video_assistant.py verify_video_assistant.py
           python -m unittest test_video_assistant.py
       - name: Technical smoke test (not a release)
-        if: (github.event_name == 'push' && !(github.event_name == 'push' && github.event.head_commit.message == 'Produce extended Episode 11 preview [1974-330-once]')) || inputs.test_only
+        if: (github.event_name == 'push' && !(github.event_name == 'push' && github.event.head_commit.message == 'Retry extended Episode 11 preview [1974-330-retry]')) || inputs.test_only
         run: python video_assistant.py --format short --smoke
       - name: Require main branch for production
-        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Produce extended Episode 11 preview [1974-330-once]'))
+        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Retry extended Episode 11 preview [1974-330-retry]'))
         run: test "$GITHUB_REF" = refs/heads/main
       - name: Prepare licensed moving-video package
-        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Produce extended Episode 11 preview [1974-330-once]'))
+        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Retry extended Episode 11 preview [1974-330-retry]'))
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -66,10 +66,10 @@ jobs:
           TOPIC: ${{ inputs.topic || '1974-extended-330' }}
         run: python video_assistant.py --format "$FORMAT" --topic "$TOPIC"
       - name: Verify actual narration
-        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Produce extended Episode 11 preview [1974-330-once]'))
+        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Retry extended Episode 11 preview [1974-330-retry]'))
         run: python verify_video_assistant.py
       - name: Record verified production (never claim publication)
-        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Produce extended Episode 11 preview [1974-330-once]'))
+        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Retry extended Episode 11 preview [1974-330-retry]'))
         run: |
           python - <<'PY'
           import json
@@ -98,7 +98,7 @@ jobs:
             git push origin HEAD:main
           fi
       - name: Download video, title, description and thumbnail
-        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Produce extended Episode 11 preview [1974-330-once]')) && success()
+        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && github.event.head_commit.message == 'Retry extended Episode 11 preview [1974-330-retry]')) && success()
         uses: actions/upload-artifact@v4
         with:
           name: World-Cup-Ready-for-Manual-Upload-${{ github.run_id }}
