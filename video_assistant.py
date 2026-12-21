@@ -240,7 +240,7 @@ def caption_file(caps,headings,portrait,context):
     if portrait:
         lines.append(line(0,30,'Accent','WORLD CUP CHRONICLES',r'{\pos(505,245)\fs31\fsp4\c&HFFFFFF&}'))
         if context:lines.append(line(0,30,'Context','ILLUSTRATIVE FOOTAGE',r'{\pos(505,1710)}'))
-    elif context:lines.append(line(0,240,'Context','ILLUSTRATIVE FOOTAGE'))
+    elif context:lines.append(line(0,p.SECONDS,'Context','ILLUSTRATIVE FOOTAGE'))
     path=WORK/'captions.ass';path.write_text(header+'\n'.join(lines)+'\n');return path
 
 
@@ -270,7 +270,17 @@ async def produce(fmt,value,smoke=False):
         if folder.exists():shutil.rmtree(folder)
         folder.mkdir()
     portrait=fmt=='short';w,h=(1080,1920) if portrait else (1920,1080);seconds=30 if portrait else 240
-    if portrait:
+    extended=fmt=='episode' and value=='1974-extended-330' and not smoke
+    revision=None
+    if extended:
+        brief=p.read('episode_1974_extended.json')
+        previous=p.read('production_history.json')
+        if '1974' not in previous['previous_episode_previews'] or brief['revision'] in previous.get('previous_episode_revisions',[]):
+            raise RuntimeError('Revision must follow the original verified preview and cannot repeat')
+        ep=p.next_episode('1974');key=str(ep['year']);year=ep['year'];title=brief['title'];seconds=brief['duration_seconds'];revision=brief['revision']
+        scenes,sources=brief['scenes'],brief['sources']
+        p.validate_script(scenes,expected_scenes=16,total_words=(680,800));validate_visual_plan(scenes)
+    elif portrait:
         key,story=('fixture',next(iter(SHORTS.values()))) if smoke else select_short(value);scenes=story['scenes'];title=story['title'];sources=story['sources'];year=None
     else:
         ep=select_episode(value);key=str(ep['year']);title=f"World Cup Chronicles EP{ep['number']:02d} | {key}: {ep['angle']}";year=ep['year']
@@ -291,6 +301,9 @@ async def produce(fmt,value,smoke=False):
     p.SECONDS=seconds;pace,frame_lengths=p.speech_timing(speech)
     previous={} if smoke else p.read('production_history.json')
     used=set(previous.get('previous_video_ids',[]));hashes=set(previous.get('previous_video_hashes',[]));credits=[];video_parts=[];audio_parts=[];caps=[];headings=[];offset=0;shots=[]
+    if extended:
+        # Reuse only source clips from this same episode's first cut; protect every other video.
+        used.difference_update(brief['reuse']['ids']);hashes.difference_update(brief['reuse']['hashes'])
     for i,(scene,spoken,frames) in enumerate(zip(scenes,speech,frame_lengths),1):
         wav,c=p.render_speech(spoken,pace,frames,i,offset/FPS);audio_parts.append(wav);caps.extend(c)
         # Two distinct moving clips per narrative beat, with short dynamic cuts.
@@ -320,7 +333,7 @@ async def produce(fmt,value,smoke=False):
         except Exception as e: print('Licensed music not available; voice-only preview:',type(e).__name__)
     visual_filter=(f'drawbox=x=0:y=1100:w=iw:h=365:color=black@0.60:t=fill,drawbox=x=465:y=1140:w=80:h=5:color=0xF5CB46:t=fill,' if portrait else '')+f'ass={subs}'
     p.ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix,'-filter_complex_threads','2','-filter_complex',f'[0:v]{visual_filter}[v];'+audio_filter,'-map','[v]','-map','[a]','-t',seconds,'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output)
-    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3.1','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
+    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3.1','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'revision':revision,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
     footage_credit_lines=[]
     for credit in credits:
         if credit.get('license')=='Pexels License':
@@ -330,7 +343,7 @@ async def produce(fmt,value,smoke=False):
     if music_credit: desc+='\nMusic: '+music_credit['title']+' / '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']
     p.write(OUT/'music_credit.json',music_credit)
     if not smoke and len(desc.encode('utf-8'))>5000:raise RuntimeError('Credits exceed YouTube description limit')
-    p.write(OUT/'metadata.json',{'title':title,'description':desc,'format':fmt,'id':key,'review_required':True,'test_fixture':smoke})
+    p.write(OUT/'metadata.json',{'title':title,'description':desc,'format':fmt,'id':key,'review_required':True,'test_fixture':smoke,'revision':revision,'duration_seconds':seconds})
     (OUT/'TITLE.txt').write_text(title+'\n',encoding='utf-8')
     (OUT/'DESCRIPTION.txt').write_text(desc+'\n',encoding='utf-8')
     (OUT/'captions.ass').write_bytes(subs.read_bytes())
