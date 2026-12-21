@@ -30,6 +30,15 @@ jobs:
             clean=name.replace(' ','_'); h=hashlib.md5(clean.encode()).hexdigest(); nameq=urllib.parse.quote(clean)
             stem=f'https://upload.wikimedia.org/wikipedia/commons'
             urls=[f'{stem}/transcoded/{h[0]}/{h[:2]}/{nameq}/{nameq}.1080p.vp9.webm',f'{stem}/{h[0]}/{h[:2]}/{nameq}'] if key!='match' else [f'{stem}/{h[0]}/{h[:2]}/{nameq}']
+            if key=='space':
+              base='Astronauts on the Space Station Celebrate the 2026 FIFA World Cup'
+              nasa='https://images-assets.nasa.gov/video/'+urllib.parse.quote(base)+'/'+urllib.parse.quote(base)
+              urls=[nasa+'~medium.mp4',nasa+'~orig.mp4',*urls]
+            try:
+              data=requests.get('https://commons.wikimedia.org/w/api.php',params={'action':'query','titles':'File:'+name,'prop':'imageinfo','iiprop':'url','format':'json'},headers=headers,timeout=20).json()
+              exact=next(iter(data['query']['pages'].values()))['imageinfo'][0]['url']
+              if exact not in urls: urls.append(exact)
+            except Exception: pass
             for url in urls:
               try:
                 with requests.get(url,headers=headers,stream=True,timeout=(15,90)) as r:
@@ -40,7 +49,7 @@ jobs:
                 credits.append({'key':key,'file':name,'author':author,'license':lic,'page':'https://commons.wikimedia.org/wiki/File:'+nameq})
                 print('Prepared',key,flush=True)
                 break
-              except Exception as e: print(key,type(e).__name__,flush=True)
+              except Exception as e: print(key,str(e)[:250],flush=True)
             else:
               if key=='space': raise RuntimeError('NASA footage unavailable')
           lines=[
