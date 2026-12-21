@@ -4,7 +4,7 @@ from difflib import SequenceMatcher
 from PIL import Image, ImageDraw
 import production as p
 
-EP={"year":1962,"number":7,"host":"Chile","winner":"Brazil","runner_up":"Czechoslovakia","result":"3–1"}
+EP={"year":1962,"number":8,"host":"Chile","winner":"Brazil","runner_up":"Czechoslovakia","result":"3–1"}
 SOURCES=[
 "https://www.fifa.com/en/tournaments/mens/worldcup/chile-1962",
 "https://www.fifa.com/en/tournaments/mens/worldcup/articles/chile-1962-world-cup",
@@ -24,13 +24,13 @@ def make_map():
         x,_=project(lon,south);d.line((x,box[1],x,box[3]),fill=(43,67,75),width=2)
     for lat in (-35,-30,-25,-20):
         _,y=project(west,lat);d.line((box[0],y,box[2],y),fill=(43,67,75),width=2)
-    for lon,lat,name,dx,dy in [(-70.67,-33.45,"SANTIAGO",24,-25),(-71.62,-33.02,"VINA DEL MAR",22,0),(-70.74,-34.17,"RANCAGUA",22,0),(-70.32,-18.48,"ARICA",22,0)]:
+    for lon,lat,name,dx,dy in [(-70.67,-33.45,"SANTIAGO",24,-25),(-71.62,-33.02,"VINA DEL MAR",-310,-45),(-70.74,-34.17,"RANCAGUA",24,35),(-70.32,-18.48,"ARICA",22,0)]:
         x,y=project(lon,lat);d.ellipse((x-10,y-10,x+10,y+10),fill=p.GOLD)
         d.text((x+dx,y+dy),name,font=p.font(32,True),fill=p.WHITE,anchor="la",stroke_width=2,stroke_fill=(14,30,40))
     d.text((85,875),"Host-city locations • schematic geographic plot",font=p.font(26),fill=p.MUTED)
     return img
 def score_card(s,i):
-    if i==2:return make_map()
+    if i==3:return make_map()
     img=Image.new("RGB",(1920,1080),p.BG); d=ImageDraw.Draw(img)
     d.text((100,84),"WORLD CUP CHRONICLES   /   CHILE 1962",font=p.font(31,True),fill=p.GOLD)
     d.text((100,170),s["heading"],font=p.font(64,True),fill=p.WHITE)
@@ -45,7 +45,7 @@ async def run():
     p.OUT.mkdir(exist_ok=True);p.WORK.mkdir(exist_ok=True)
     scenes=p.read("episode_1962.json");p.validate_script(scenes)
     previous=[]
-    for fn in ["episode_intro.json","episode_1930.json","episode_1934.json","episode_1938.json","episode_1950.json","episode_1954.json"]:
+    for fn in ["episode_intro.json","episode_1930.json","episode_1934.json","episode_1938.json","episode_1950.json","episode_1954.json","episode_1958.json"]:
         prior=p.read(fn)
         ratio=SequenceMatcher(None," ".join(s["narration"] for s in prior).lower().split()," ".join(s["narration"] for s in scenes).lower().split(),autojunk=False).ratio()
         if ratio>.35 or scenes[-1]["question"].lower()==prior[-1]["question"].lower():raise RuntimeError("Repeated script")
@@ -56,7 +56,7 @@ async def run():
     for j in range(2):
         for i,s in enumerate(scenes):
             if not s["files"] or (j and (not photos[i] or i==11)):continue
-            photo,credit=p.get_asset({"files":s["files"]},{"year":1962},used,hashes,fingerprints)
+            photo,credit=p.get_asset({"files":s["files"]},{"year":1962,"exact_assets":True},used,hashes,fingerprints)
             if credit:
                 photos[i].append((photo,credit));credits.append({"scene":i+1,**credit})
     p.write(p.OUT/"credits.json",credits)
@@ -74,12 +74,12 @@ async def run():
         plan=[]
         if i==12:plan=[("question",n,shots[0] if shots else None)]
         elif shots:
-            insert= min(7*p.FPS,n//3) if i in (2,5,6,8,10) else 0
+            insert= min(7*p.FPS,n//3) if i in (3,5,6) else 0
             remain=n-insert
             for j,shot in enumerate(shots):
                 plan.append(("photo",round((j+1)*remain/len(shots))-round(j*remain/len(shots)),shot))
-            if insert:plan.insert(1,("map" if i==2 else "score",insert,None))
-        else:plan=[("map" if i==2 else "score",n,None)]
+            if insert:plan.insert(1,("map" if i==3 else "score",insert,None))
+        else:plan=[("map" if i==3 else "score",n,None)]
         for j,(kind,count,shot) in enumerate(plan,1):
             frame=p.WORK/f"ep08_{i:02}_{j}.jpg";clip=p.WORK/f"ep08_{i:02}_{j}.mp4";filename=None
             if shot:
@@ -88,7 +88,7 @@ async def run():
                 shown.add(filename)
                 image=p.viewer_question(EP,s,photo) if kind=="question" else p.archive_frame(EP,s,i,1 if i==1 and j==1 else 2,photo,credit)
                 # Visible provenance, distinct from official motion footage.
-                year_label="1962";d=ImageDraw.Draw(image);d.text((76,112),year_label + " • "+credit["license"],font=p.font(25,True),fill=p.WHITE,stroke_width=2,stroke_fill=(12,15,20))
+                year_label="1960" if i==2 else "1962";d=ImageDraw.Draw(image);d.text((76,112),year_label + " • "+credit["license"],font=p.font(25,True),fill=p.WHITE,stroke_width=2,stroke_fill=(12,15,20))
             elif kind=="question":image=p.viewer_question(EP,s)
             else:image=score_card(s,i)
             image.save(frame,quality=95)
@@ -111,7 +111,7 @@ async def run():
     report=p.verify(video);report.update({"year":1962,"episode":8,"sha256":hashlib.file_digest(video.open("rb"),"sha256").hexdigest(),"unique_archive_photos":len(shown),"photo_scenes":coverage,"archive_seconds":round(sum(a["frames"] for a in log if a["file"])/30,2),"music":score["title"] if score else None,"caption_font_px":80,"question":scenes[-1]["question"],"no_publish":True})
     p.write(p.OUT/"quality.json",report)
     photo,credit=next(a[0] for a in photos if a);p.archive_frame(EP,scenes[0],1,1,photo,credit).resize((1280,720)).save(p.OUT/"thumbnail.jpg",quality=92)
-    desc="Episode 08: Chile 1962. How Brazil defended its title and Chile made a historic run to the semifinals.\n\n"+scenes[-1]["question"]+" Tell us in the comments.\n\nHistorical references:\n"+"\n".join(SOURCES)+"\n\nArchival photo credits (reframed and animated):\n"+"\n".join(f"{c['author']} / {c['license']} {c['license_url']} / {c['page']}" for c in credits)
+    desc="Episode 08: Chile 1962. How Brazil defended its title and Chile earned a historic third place.\n\n"+scenes[-1]["question"]+" Tell us in the comments.\n\nHistorical references:\n"+"\n".join(SOURCES)+"\n\nArchival photo credits (reframed and animated):\n"+"\n".join(f"{c['author']} / {c['license']} {c['license_url']} / {c['page']}" for c in credits)
     if score:desc+="\nMusic: "+score["title"]+" / "+score["author"]+" / "+score["license"]+" "+score["license_url"]+" / "+score["page"]
     desc+="\nHost-city diagram: original editorial graphic.\n#WorldCup #FootballHistory #Documentary"
     p.write(p.OUT/"metadata.json",{"title":"World Cup Chronicles EP08 | Chile 1962: Brazil's Second Crown","description":desc,"year":1962,"episode":8})
