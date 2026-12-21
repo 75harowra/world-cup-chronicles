@@ -1,4 +1,4 @@
-name: World Cup Assistant - Motion First
+name: World Cup Assistant - Legacy Motion + Photos
 on:
   workflow_dispatch:
     inputs:
