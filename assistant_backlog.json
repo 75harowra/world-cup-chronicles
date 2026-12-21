@@ -1,0 +1,46 @@
+{
+  "channel": "World Cup Chronicles",
+  "status": "paused_by_owner",
+  "publishing": "manual review only",
+  "format": {
+    "language": "English",
+    "duration_seconds": [
+      25,
+      30
+    ],
+    "aspect_ratio": "9:16",
+    "visual_style": "Real moving stadium footage; big white and red numbers",
+    "suggested_local_time": "19:00 Europe/Bucharest (not scheduled)"
+  },
+  "ideas": [
+    {
+      "id": "39-days",
+      "title": "39 DAYS OF FOOTBALL",
+      "hook": "39 DAYS!",
+      "brief": "39 days, 104 matches; check official facts and use past tense."
+    },
+    {
+      "id": "every-world-cup",
+      "title": "ONLY 1 TEAM PLAYED EVERY WORLD CUP",
+      "hook": "ONLY 1 TEAM",
+      "brief": "Brazil's appearance record and five titles; verify count before production."
+    },
+    {
+      "id": "final-venue",
+      "title": "WHERE WAS THE FINAL?",
+      "hook": "THE FINAL!",
+      "brief": "New Jersey final and Mexico City opening; use official venue facts."
+    },
+    {
+      "id": "48-to-1",
+      "title": "48 TEAMS, ONLY 1 WINNER",
+      "hook": "48 → 1",
+      "brief": "48 teams, 104 matches, one champion; verify the result."
+    }
+  ],
+  "previous_short": {
+    "id": "16-stadiums",
+    "status": "preview_produced",
+    "published": "not confirmed"
+  }
+}
