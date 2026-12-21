@@ -112,15 +112,38 @@ def make_script(ep,video_mode=False):
         if video_mode:
             prompt += '\nAlso supply visual_categories, exactly two different values from match, kick, goal, training, crowd, team, ball, skill, fans, stadium. Choose concrete footage roles that directly illustrate the narration, not incidental keywords. Modern footage is illustrative only; never imply specific archival footage is available.'
         models=[os.environ.get('GROQ_MODEL','llama-3.3-70b-versatile'),'openai/gpt-oss-120b']
+        last_error = None
         for model in dict.fromkeys(models):
-            try:
-                completion=client.chat.completions.create(model=model,messages=[{'role':'system','content':'You write factual sports documentaries. Return valid JSON only.'},{'role':'user','content':prompt}],response_format={'type':'json_object'},temperature=0.25)
-                scenes=json.loads(completion.choices[0].message.content)['scenes']
-                validate_script(scenes)
-                break
-            except Exception as e:
-                print('Writer attempt failed:',type(e).__name__)
-        else: raise RuntimeError('Unable to generate a valid script')
+            feedback = ''
+            for attempt in range(3):
+                try:
+                    completion=client.chat.completions.create(model=model,messages=[{'role':'system','content':'You write factual sports documentaries. Return valid JSON only.'},{'role':'user','content':prompt+feedback}],response_format={'type':'json_object'},temperature=0.25)
+                    scenes=json.loads(completion.choices[0].message.content)['scenes']
+                    validate_script(scenes)
+                    break
+                except Exception as e:
+                    last_error = e
+                    print('Writer attempt failed:', model, attempt+1, type(e).__name__, 'status:', getattr(e,'status_code',None), flush=True)
+                    if isinstance(e, (ValueError, KeyError, TypeError)):
+                        print('Validation detail:', str(e)[:250], flush=True)
+                        feedback = '\nPrevious output failed validation: '+str(e)[:250]+'. Regenerate the entire JSON, with 12 distinct scenes, 40-48 words each, and the exact final question included verbatim in narration with an invitation to comment.'
+                    elif getattr(e,'status_code',None) == 429:
+                        time.sleep(15*(attempt+1))
+                    elif getattr(e,'status_code',None) in (400,401,403,404):
+                        break
+                    else:
+                        time.sleep(2**attempt)
+            else:
+                continue
+            if 'scenes' in locals():
+                try:
+                    validate_script(scenes)
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue
+                else:
+                    break
+        else:
+            raise RuntimeError('Unable to generate a valid script; see writer diagnostics above') from last_error
     validate_script(scenes)
     return scenes,sources
 
