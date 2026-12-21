@@ -7,8 +7,8 @@ from faster_whisper import WhisperModel
 
 out=Path('output')
 expected=json.loads((out/'script.json').read_text())
-assert expected['episode']['year']==1962 and expected['episode']['number']==7
-video=out/'EPISODE_07_SWEDEN_1962.mp4'
+assert expected['episode']['year']==1962 and expected['episode']['number']==8
+video=out/'EPISODE_08_CHILE_1962.mp4'
 quality=json.loads((out/'quality.json').read_text())
 assert hashlib.file_digest(video.open('rb'),'sha256').hexdigest()==quality['sha256']
 model=WhisperModel('base.en',device='cpu',compute_type='int8',cpu_threads=4)
@@ -20,7 +20,7 @@ spoken=' '.join(s['text'] for s in segments)
 opening=' '.join(s['text'] for s in segments if s['start']<15)
 script=' '.join(s['narration'] for s in expected['scenes'])
 def normalize(s):
-    s=s.lower().replace('1962','nineteen fifty-eight').replace('episode 8','episode eight')
+    s=s.lower().replace('1962','nineteen sixty-two').replace('episode 8','episode eight')
     return re.findall(r"[a-z0-9]+",s)
 ratio=SequenceMatcher(None,normalize(script),normalize(spoken),autojunk=False).ratio()
 start=SequenceMatcher(None,normalize(expected['scenes'][0]['narration'])[:12],normalize(spoken)[:12],autojunk=False).ratio()
