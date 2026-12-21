@@ -50,6 +50,19 @@ SHORTS.update({
 
 
 
+# Explicit owner-requested remake; never selected by automatic topic rotation.
+REMAKE_ID = '16-stadiums-cinematic-v2'
+SHORTS[REMAKE_ID] = {
+    'title': '16 Stadiums. 3 Countries. One World Cup. #Shorts',
+    'sources': ['https://www.fifa.com/en/articles/fifa-to-announce-host-cities-for-fifa-world-cup-2026',
+                'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/watch-host-cities-2026-world-cup-video'],
+    'scenes': [
+        {'heading':'16 STADIUMS','accent':'ONE WORLD CUP', 'narration':'Sixteen stadiums across three countries. The twenty twenty-six World Cup brought the biggest football tournament in history to North America.', 'context_category':'stadium','context_only':True},
+        {'heading':'11 • 3 • 2','accent':'USA  /  MEXICO  /  CANADA','narration':'Eleven venues in the United States, three in Mexico, and two in Canada. For the first time, three nations shared hosting duties.', 'context_category':'stadium','context_only':True},
+        {'heading':'WHICH STADIUM?', 'accent':'TELL US IN THE COMMENTS','narration':'From giant arenas to unforgettable crowds, sixteen cities welcomed the world. Which host stadium was your favorite? Tell us in the comments.', 'context_category':'crowd','context_only':True}
+    ]
+}
+
 def history():
     return p.read('upload_history.json')
 
@@ -72,7 +85,7 @@ def select_short(value):
     h=p.read('production_history.json')
     used=set(h['previous_short_previews'])
     for key in SHORTS:
-        if value in ('auto',key) and key not in used:
+        if value in ('auto',key) and key not in used and not (value=='auto' and key==REMAKE_ID):
             return key,SHORTS[key]
     raise RuntimeError('Unknown or previously produced short; no repeat allowed')
 
@@ -104,9 +117,9 @@ def find_context(scene,min_seconds,used,hashes):
     if not cat: raise RuntimeError('No approved context category')
     # Use the existing assistant's curated pool, excluding IDs from its previous stadium short.
     import assistant_stadium_short as stock
-    previous={str(x[0]) for pool in stock.POOLS.values() for x in pool}
+    previous={'31472382','8939228','40059252','32175871'}  # actual clips in previous stadium preview
     pools=p.read('assistant_assets.json')
-    related={'crowd':['stadium','fans'],'match':['training','skill'],'goal':['kick','ball']}
+    related={'crowd':['stadium'],'match':['training','skill'],'goal':['kick','ball'],'stadium':['crowd']}
     candidates=[x for c in [cat]+related.get(cat,[]) for x in pools[c]]
     for ident,fps,slug in candidates:
         name=str(ident)
@@ -114,23 +127,32 @@ def find_context(scene,min_seconds,used,hashes):
         target=WORK/f'pexels_{ident}.mp4'
         rates=list(dict.fromkeys([fps,25,30,24,60]))
         urls=[f'https://videos.pexels.com/video-files/{ident}/{ident}-hd_{width}_{height}_{rate}fps.mp4' for width,height in [(1280,720),(1920,1080)] for rate in rates]
-        urls.append(f'https://www.pexels.com/download/video/{ident}/')
+        urls.insert(0,f'https://www.pexels.com/download/video/{ident}/')
         for url in urls:
             try:
                 stock.download(url,target,limit=110*1024*1024)
                 stream=next(x for x in p.probe(target)['streams'] if x['codec_type']=='video')
                 sha=hashlib.sha256(target.read_bytes()).hexdigest()
-                if min(stream['width'],stream['height'])<680 or p.duration(target)<min_seconds+.15 or sha in hashes:continue
+                if min(stream['width'],stream['height'])<680 or p.duration(target)<min_seconds+.15 or sha in hashes or not has_motion(target,min_seconds):continue
                 used.add(name);hashes.add(sha)
                 return target,{'file':name,'author':'Pexels contributor (see source page)','license':'Pexels License','license_url':'https://www.pexels.com/license/','page':f'https://www.pexels.com/video/{slug}-{ident}/','sha256':sha,'note':'Illustrative modern football footage, not the actual 2026 event.'}
             except Exception as e: print('Context candidate rejected:',name,type(e).__name__,flush=True)
+    if scene.get('context_only'):raise RuntimeError('No valid licensed moving clip for '+scene['heading'])
     generic={'crowd':(['football supporters','soccer crowd'],['supporters']),'match':(['association football match','soccer match'],['football']),'goal':(['football goal','soccer goal'],['goal'])}
     queries,anchors=generic[cat]
     return find_video({'heading':scene['heading'],'queries':queries,'anchors':anchors},None,min_seconds,used,hashes)
 
 
+def has_motion(path, seconds):
+    frames=[]
+    for t in (0.25,seconds/2,seconds-0.25):
+        raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',str(path),'-frames:v','1','-vf','scale=32:32,format=gray','-f','rawvideo','-'],timeout=25)
+        frames.append(raw)
+    return all(len(x)==1024 for x in frames) and max(sum(abs(a-b) for a,b in zip(frames[0],x))/1024 for x in frames[1:])>=2
+
 def find_video(scene, year, min_seconds, used, hashes):
     """Strict filename relevance is a prefilter, not proof; review real footage before publishing."""
+    if scene.get('context_only'):return find_context(scene,min_seconds,used,hashes)
     for query in scene['queries']:
         try:
             data=p.request(p.COMMONS,{'action':'query','list':'search','srnamespace':6,'srsearch':query+' filetype:video','srlimit':20,'format':'json'})
@@ -169,15 +191,30 @@ def ass_stamp(t): return p.stamp(t)
 
 def caption_file(caps,headings,portrait,context):
     w,h=(1080,1920) if portrait else (1920,1080)
-    size=66 if portrait else 62
-    # Keep portrait captions and headlines away from Shorts controls.
-    style=f'''[Script Info]\nScriptType: v4.00+\nPlayResX: {w}\nPlayResY: {h}\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,DejaVu Sans,{size},&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,5,1,2,85,160,{360 if portrait else 75},1\nStyle: Hook,DejaVu Sans,{110 if portrait else 88},&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,6,2,8,90,90,{280 if portrait else 65},1\nStyle: Context,DejaVu Sans,35,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,3,1,8,85,85,{145 if portrait else 25},1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'''
-    def line(a,b,sty,s):
-        s=str(s).replace('\\','').replace('{','').replace('}','').replace('\n',' ')
-        return f'Dialogue: 0,{ass_stamp(a)},{ass_stamp(b)},{sty},,0,0,0,,{s}'
-    lines=[line(a,b,'Default',s) for a,b,s in caps]+[line(a,b,'Hook',s) for a,b,s in headings]
-    if context:lines.append(line(0,30,'Context','ILLUSTRATIVE FOOTAGE'))
-    path=WORK/'captions.ass';path.write_text(style+'\n'.join(lines)+'\n');return path
+    styles=[
+      'Style: Default,DejaVu Sans,46,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,3,1,2,100,160,365,1',
+      'Style: Hook,DejaVu Sans Condensed,104,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,86,100,0,0,1,2,1,5,85,110,0,1',
+      'Style: Accent,DejaVu Sans,46,&H0046CBF5,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,1,0,1,2,0,5,85,110,0,1',
+      'Style: Context,DejaVu Sans,26,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,2,0,5,85,85,0,1',
+    ] if portrait else [
+      'Style: Default,DejaVu Sans,62,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,5,1,2,85,160,75,1',
+      'Style: Hook,DejaVu Sans,88,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,6,2,8,90,90,65,1',
+    ]
+    header=f'[Script Info]\nScriptType: v4.00+\nPlayResX: {w}\nPlayResY: {h}\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
+    header+='\n'.join(styles)+'\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+    def line(a,b,sty,s,tag='',layer=1):
+        s=str(s).replace(chr(92),'').replace('{','').replace('}','').replace('\n',' ')
+        return f'Dialogue: {layer},{ass_stamp(a)},{ass_stamp(b)},{sty},,0,0,0,,{tag}{s}'
+    lines=[line(a,b,'Default',s) for a,b,s in caps]
+    for a,b,s,accent in headings:
+        if portrait:
+            lines.append(line(a,b,'Hook',s,r'{\pos(505,1240)\fad(140,100)}'))
+            if accent:lines.append(line(a,b,'Accent',accent,r'{\pos(505,1380)\fad(140,100)}'))
+        else:lines.append(line(a,b,'Hook',s))
+    if portrait:
+        lines.append(line(0,30,'Accent','WORLD CUP CHRONICLES',r'{\pos(505,245)\fs31\fsp4\c&HFFFFFF&}'))
+        if context:lines.append(line(0,30,'Context','ILLUSTRATIVE FOOTAGE',r'{\pos(505,1710)}'))
+    path=WORK/'captions.ass';path.write_text(header+'\n'.join(lines)+'\n');return path
 
 
 def clip_video(source,target,frames,w,h):
@@ -233,7 +270,7 @@ async def produce(fmt,value,smoke=False):
             dest=WORK/f'clip_{i:02d}_{j}.mp4';clip_video(source,dest,frames_part,w,h);video_parts.append(dest);credits.append(credit)
             shots.append({'scene':i,'file':credit['file'],'frames':frames_part,'kind':'video','scene_heading':scene['heading']})
         begin=offset/FPS;offset+=frames
-        if portrait or i==1:headings.append((begin,min(offset/FPS,begin+3),scene['heading']))
+        if portrait or i==1:headings.append((begin,offset/FPS if portrait else min(offset/FPS,begin+3),scene['heading'],scene.get('accent','')))
         p.write(OUT/'shot_plan.json',shots);p.write(OUT/'credits.json',credits)
     if len({s['file'] for s in shots})!=len(shots) or sum(s['frames'] for s in shots)!=seconds*FPS:raise RuntimeError('Duplicate video or duration mismatch')
     p.concat(video_parts,WORK/'picture.mp4','video');p.concat(audio_parts,WORK/'voice.wav','audio')
@@ -245,8 +282,9 @@ async def produce(fmt,value,smoke=False):
             music,music_credit=p.get_music();mix=['-i',music]
             audio_filter=f'[1:a]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[vocal];[2:a]loudnorm=I=-31:TP=-3:LRA=11,aresample=48000,atrim=duration={seconds},afade=t=out:st={seconds-2}:d=2[music];[vocal][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.84[a]'
         except Exception as e: print('Licensed music not available; voice-only preview:',type(e).__name__)
-    p.ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix,'-filter_complex_threads','2','-filter_complex',f'[0:v]ass={subs}[v];'+audio_filter,'-map','[v]','-map','[a]','-t',seconds,'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output)
-    result=verify(output,w,h,seconds);result.update({'production_version':'video-only-v1','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
+    visual_filter=(f'drawbox=x=0:y=1100:w=iw:h=365:color=black@0.60:t=fill,drawbox=x=465:y=1140:w=80:h=5:color=0xF5CB46:t=fill,' if portrait else '')+f'ass={subs}'
+    p.ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix,'-filter_complex_threads','2','-filter_complex',f'[0:v]{visual_filter}[v];'+audio_filter,'-map','[v]','-map','[a]','-t',seconds,'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output)
+    result=verify(output,w,h,seconds);result.update({'production_version':'video-only-cinematic-v2','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
     desc='Independent football documentary. '+('Licensed football context footage, not tournament match broadcasts.' if portrait else 'Licensed archive video; verify every depicted event before posting.')+'\n\nSources:\n'+'\n'.join(sources)+'\n\nCredits:\n'+'\n'.join(f"{c.get('file')} | {c.get('author','')} | {c.get('license','')} {c.get('license_url','')} | {c.get('page','')}" for c in credits)+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
     if music_credit: desc+='\nMusic: '+music_credit['title']+' / '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']
     p.write(OUT/'music_credit.json',music_credit)
@@ -260,3 +298,4 @@ async def produce(fmt,value,smoke=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--format',choices=['episode','short'],default='short');parser.add_argument('--topic',default='auto');parser.add_argument('--smoke',action='store_true');args=parser.parse_args()
     asyncio.run(produce(args.format,args.topic,args.smoke))
+

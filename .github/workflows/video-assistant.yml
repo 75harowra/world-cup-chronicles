@@ -51,7 +51,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           FORMAT: ${{ inputs.format || 'short' }}
-          TOPIC: ${{ inputs.topic || '39-days' }}
+          TOPIC: ${{ inputs.topic || '16-stadiums-cinematic-v2' }}
         run: python video_assistant.py --format "$FORMAT" --topic "$TOPIC"
       - name: Verify actual narration
         if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-live-short]'))) && success()
@@ -97,3 +97,4 @@ jobs:
           path: output/*.json
           if-no-files-found: ignore
           retention-days: 7
+
