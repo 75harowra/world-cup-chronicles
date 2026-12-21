@@ -76,6 +76,9 @@ jobs:
           d=json.loads(p.read_text())
           key='previous_short_previews' if q['format']=='short' else 'previous_episode_previews'
           if q['id'] not in d[key]: d[key].append(q['id'])
+          credits=json.loads(Path('output/credits.json').read_text())
+          for field,source in [('previous_video_ids','file'),('previous_video_hashes','sha256')]:
+              d[field]=sorted(set(d.get(field,[]))|{c[source] for c in credits if c.get(source)})
           p.write_text(json.dumps(d,indent=2)+'\n')
           PY
           git config user.name 'github-actions[bot]'
@@ -83,6 +86,7 @@ jobs:
           git add production_history.json
           if ! git diff --cached --quiet; then
             git commit -m 'Record World Cup Chronicles video preview topic'
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
       - name: Save diagnostics (not a release)
