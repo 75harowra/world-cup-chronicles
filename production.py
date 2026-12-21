@@ -158,7 +158,7 @@ def picture_hash(im):
 
 def get_asset(scene, ep, used, hashes, fingerprints=None):
     names=scene.get('files',[])
-    if ep['year'] not in (1930,'intro') or scene.get('query'):
+    if not ep.get('exact_assets') and (ep['year'] not in (1930,'intro') or scene.get('query')):
         query=scene.get('query','')
         if ep['year'] != 'intro' and str(ep['year']) not in query: query=f'{ep["year"]} FIFA World Cup '+query
         try:
@@ -173,12 +173,12 @@ def get_asset(scene, ep, used, hashes, fingerprints=None):
             page=next(iter(data['query']['pages'].values()))
             info=page['imageinfo'][0]
             real_title=page['title']
-            if ep['year'] in ('intro',1930) and title_key(real_title)!=title_key(title): continue
-            if real_title in used or info['mime'] not in ('image/jpeg','image/png','image/webp')+(('image/tiff',) if ep['year']==1930 else ()): continue
+            if (ep.get('exact_assets') or ep['year'] in ('intro',1930)) and title_key(real_title)!=title_key(title): continue
+            if real_title in used or info['mime'] not in ('image/jpeg','image/png','image/webp')+(('image/tiff',) if ep['year'] in (1930,1962) else ()): continue
             meta=info.get('extmetadata',{})
             lic=license_ok(meta)
             if not lic or 'BY-SA' in lic[0] or text(meta.get('Restrictions',{}).get('value')).strip(): continue
-            urls=[info.get('thumburl') or info['url']]+([info['url']] if ep['year']==1930 else [])
+            urls=[info.get('thumburl') or info['url']]+([info['url']] if ep['year'] in (1930,1962) else [])
             content=None
             for url in dict.fromkeys(urls):
                 if urllib.parse.urlsplit(url).hostname not in ('upload.wikimedia.org','thumb.wikimedia.org'): continue
