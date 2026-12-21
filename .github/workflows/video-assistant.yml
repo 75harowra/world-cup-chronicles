@@ -1,24 +1,29 @@
-name: World Cup Chronicles - Video Assistant
+name: World Cup Chronicles - Prepare Video
 on:
   workflow_dispatch:
     inputs:
       format:
-        description: Four-minute documentary or 30-second vertical Short
+        description: Choose the video format
         type: choice
         options: [short, episode]
         default: short
       topic:
-        description: auto = next unused topic; or enter 39-days / 1970 etc.
-        default: auto
+        description: auto = next unused idea or episode; use an exact ID or year to override
         type: string
+        default: auto
       test_only:
-        description: Run offline technical fixture instead of live licensed video preview
-        default: false
+        description: Technical test only (no real preview or publication)
         type: boolean
+        default: false
   push:
     paths:
       - '.github/workflows/video-assistant.yml'
       - 'video_assistant.py'
+      - 'production.py'
+      - 'editorial_catalog.json'
+      - 'episode_1970_video.json'
+      - 'test_video_assistant.py'
+      - 'verify_video_assistant.py'
 permissions:
   contents: read
 concurrency:
@@ -35,47 +40,46 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: |
+      - name: Install video tools
+        run: |
           python -m pip install -r requirements.txt requests faster-whisper
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
       - name: Validate code and duplicate prevention
         run: |
-          python -m py_compile production.py video_assistant.py
+          python -m py_compile production.py video_assistant.py verify_video_assistant.py
           python -m unittest test_video_assistant.py
-      - name: Run 30-second offline fixture (not publishable)
-        if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[test-live-short]')) || inputs.test_only
+      - name: Technical smoke test (not a release)
+        if: github.event_name == 'push' || inputs.test_only
         run: python video_assistant.py --format short --smoke
-      - name: Render licensed moving-video preview
-        if: (github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-live-short]'))
+      - name: Require main branch for production
+        if: github.event_name == 'workflow_dispatch' && !inputs.test_only
+        run: test "$GITHUB_REF" = refs/heads/main
+      - name: Prepare licensed moving-video package
+        if: github.event_name == 'workflow_dispatch' && !inputs.test_only
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          FORMAT: ${{ inputs.format || 'short' }}
-          TOPIC: ${{ inputs.topic || '16-stadiums-cinematic-v2' }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          FORMAT: ${{ inputs.format }}
+          TOPIC: ${{ inputs.topic }}
         run: python video_assistant.py --format "$FORMAT" --topic "$TOPIC"
       - name: Verify actual narration
-        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-live-short]'))) && success()
+        if: github.event_name == 'workflow_dispatch' && !inputs.test_only
         run: python verify_video_assistant.py
-      - name: Save actual preview
-        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-live-short]'))) && success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: world-cup-video-preview
-          path: output/
-          if-no-files-found: error
-          retention-days: 30
-      - name: Record actual produced topic without claiming publication
-        if: ((github.event_name == 'workflow_dispatch' && !inputs.test_only) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-live-short]'))) && success() && github.ref == 'refs/heads/main'
+      - name: Record verified production (never claim publication)
+        if: github.event_name == 'workflow_dispatch' && !inputs.test_only
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
           q=json.loads(Path('output/quality.json').read_text())
-          assert q['quality_gate_passed'] and not q['test_fixture']
+          assert q['quality_gate_passed'] and not q['test_fixture'] and q['no_publish']
           p=Path('production_history.json')
           d=json.loads(p.read_text())
           key='previous_short_previews' if q['format']=='short' else 'previous_episode_previews'
           if q['id'] not in d[key]: d[key].append(q['id'])
+          if q['format']=='short':
+              d['previous_short_ideas']=sorted(set(d.get('previous_short_ideas',[]))|{q['idea']})
           credits=json.loads(Path('output/credits.json').read_text())
           for field,source in [('previous_video_ids','file'),('previous_video_hashes','sha256')]:
               d[field]=sorted(set(d.get(field,[]))|{c[source] for c in credits if c.get(source)})
@@ -85,16 +89,23 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add production_history.json
           if ! git diff --cached --quiet; then
-            git commit -m 'Record World Cup Chronicles video preview topic'
+            git commit -m 'Record verified manual video package'
             git pull --rebase origin main
             git push origin HEAD:main
           fi
-      - name: Save diagnostics (not a release)
+      - name: Download video, title, description and thumbnail
+        if: github.event_name == 'workflow_dispatch' && !inputs.test_only && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: World-Cup-Ready-for-Manual-Upload-${{ github.run_id }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save diagnostic evidence without a publishable video
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: world-cup-video-diagnostics
+          name: World-Cup-Diagnostics
           path: output/*.json
           if-no-files-found: ignore
           retention-days: 7
-

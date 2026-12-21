@@ -15,7 +15,7 @@
     "39-days",
     "16-stadiums-cinematic-v2"
   ],
-  "note": "Previously worked-on editions are excluded from new preview selection; this does not assert publication. Future previews should be recorded here after review.",
+  "note": "Previously produced ideas and videos are blocked even when a title changes; these records do not claim YouTube publication. The 48-team reference was manually supplied by the owner.",
   "previous_video_ids": [
     "2657257",
     "29547657",
@@ -45,5 +45,10 @@
     "c7f98f16a9ce38fc891cad2226a1372aa47754b8207a8174bbf5d1f6c936a603",
     "dd7e2e3c86b4bc84be54d92d9c7d3984158dd01740282342863de9945a339de9",
     "e15238f36aa0c83cf44cbad73d84fc933ef2912be5dbd28cb37be32713aae097"
+  ],
+  "previous_short_ideas": [
+    "2026-expanded-format",
+    "2026-host-stadium-count",
+    "2026-schedule-match-count"
   ]
 }

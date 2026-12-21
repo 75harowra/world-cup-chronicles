@@ -1,0 +1,228 @@
+{
+  "shorts": {
+    "1994-first-penalty-final": {
+      "title": "The First World Cup Final Decided by Penalties #Shorts",
+      "idea": "1994-final-penalty-shootout",
+      "sources": [
+        "https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1982-2026-italy-argentina-germany-brazil-france-spain"
+      ],
+      "scenes": [
+        {
+          "heading": "NO GOALS!",
+          "accent": "USA 1994",
+          "narration": "Imagine a World Cup final with no goals at all. In nineteen ninety-four, Brazil and Italy played a scoreless final in California.",
+          "visual_categories": [
+            "match",
+            "goal"
+          ]
+        },
+        {
+          "heading": "FIRST SHOOTOUT",
+          "accent": "THE TITLE ON THE LINE",
+          "narration": "For the first time, the championship had to be decided by penalties. Every kick could take a country closer to the trophy.",
+          "visual_categories": [
+            "kick",
+            "goal"
+          ]
+        },
+        {
+          "heading": "BRAZIL WINS",
+          "accent": "3–2 ON PENALTIES",
+          "narration": "Brazil won the shootout three to two and claimed its fourth world title. Would you rather see a final decided by penalties or extra time?",
+          "visual_categories": [
+            "kick",
+            "crowd"
+          ]
+        }
+      ]
+    },
+    "2010-spain-comeback": {
+      "title": "Spain Lost Its First Match — Then Won the World Cup #Shorts",
+      "idea": "2010-spain-opening-loss-to-title",
+      "sources": [
+        "https://inside.fifa.com/tournaments/mens/worldcup/2010south-africa/news/pride-for-africa-spain-strike-gold-2247372"
+      ],
+      "scenes": [
+        {
+          "heading": "THEY LOST FIRST",
+          "accent": "SOUTH AFRICA 2010",
+          "narration": "Spain started the twenty ten World Cup with a defeat against Switzerland. Yet that opening setback was only the beginning of their remarkable story.",
+          "visual_categories": [
+            "match",
+            "team"
+          ]
+        },
+        {
+          "heading": "SIX WINS",
+          "accent": "THE COMEBACK",
+          "narration": "Spain won every remaining match, including four consecutive one nil victories in the knockout rounds, to reach football's greatest prize.",
+          "visual_categories": [
+            "training",
+            "match"
+          ]
+        },
+        {
+          "heading": "116TH MINUTE",
+          "accent": "SPAIN'S FIRST TITLE",
+          "narration": "Andres Iniesta scored late in extra time against the Netherlands. Spain became world champions for the first time. What is your favorite World Cup comeback?",
+          "visual_categories": [
+            "kick",
+            "crowd"
+          ]
+        }
+      ]
+    },
+    "2002-ronaldo-eight": {
+      "title": "Eight Goals: Ronaldo's 2002 World Cup #Shorts",
+      "idea": "2002-ronaldo-eight-goals",
+      "sources": [
+        "https://www.fifa.com/en/tournaments/mens/worldcup/articles/tribute-ronaldo-fenomeno-brazil-moments-goal-stats-videos"
+      ],
+      "scenes": [
+        {
+          "heading": "EIGHT GOALS",
+          "accent": "RONALDO • 2002",
+          "narration": "At the two thousand two World Cup, Ronaldo scored eight goals. After years of injury problems, his return to football's biggest stage became legendary.",
+          "visual_categories": [
+            "training",
+            "skill"
+          ]
+        },
+        {
+          "heading": "TWO IN THE FINAL",
+          "accent": "BRAZIL 2–0 GERMANY",
+          "narration": "He scored both goals in the championship match against Germany. Brazil won two nil, with Ronaldo delivering when the pressure was greatest.",
+          "visual_categories": [
+            "kick",
+            "goal"
+          ]
+        },
+        {
+          "heading": "THE COMEBACK",
+          "accent": "WHAT DO YOU THINK?",
+          "narration": "From a difficult recovery to the World Cup trophy, his tournament became a remarkable comeback story. Which striker would you choose for your dream team?",
+          "visual_categories": [
+            "match",
+            "crowd"
+          ]
+        }
+      ]
+    },
+    "2014-gotze-substitute": {
+      "title": "The Substitute Who Won the 2014 World Cup #Shorts",
+      "idea": "2014-gotze-substitute",
+      "sources": [
+        "https://www.fifa.com/en/articles/mario-gotze-goal-germany-argentina-2014"
+      ],
+      "scenes": [
+        {
+          "heading": "OFF THE BENCH",
+          "accent": "BRAZIL 2014",
+          "narration": "The twenty fourteen World Cup final was still scoreless when Germany sent Mario Gotze onto the pitch. He had one chance to make history.",
+          "visual_categories": [
+            "team",
+            "training"
+          ]
+        },
+        {
+          "heading": "112TH MINUTE",
+          "accent": "ONE PERFECT FINISH",
+          "narration": "In extra time, a teammate crossed the ball. Gotze controlled it with his chest and volleyed it past the Argentine goalkeeper for a stunning goal.",
+          "visual_categories": [
+            "skill",
+            "kick"
+          ]
+        },
+        {
+          "heading": "GERMANY 1–0",
+          "accent": "A FOURTH WORLD TITLE",
+          "narration": "Germany won the final one nil and lifted its fourth World Cup trophy. Which substitute performance in football history do you remember best?",
+          "visual_categories": [
+            "goal",
+            "crowd"
+          ]
+        }
+      ]
+    },
+    "2018-france-croatia-six-goals": {
+      "title": "Six Goals in One World Cup Final #Shorts",
+      "idea": "2018-france-croatia-six-goals",
+      "sources": [
+        "https://inside.fifa.com/en/tournaments/mens/worldcup/2018russia/news/formidable-france-secure-second-title"
+      ],
+      "scenes": [
+        {
+          "heading": "SIX GOALS",
+          "accent": "RUSSIA 2018",
+          "narration": "A World Cup final with six goals? France and Croatia delivered exactly that in twenty eighteen, with a dramatic contest in Moscow.",
+          "visual_categories": [
+            "match",
+            "crowd"
+          ]
+        },
+        {
+          "heading": "BOTH ENDS",
+          "accent": "MANDZUKIC SCORES",
+          "narration": "Mario Mandzukic scored an own goal in the first half, then got on the scoresheet for Croatia later in the match. The action never stopped.",
+          "visual_categories": [
+            "goal",
+            "match"
+          ]
+        },
+        {
+          "heading": "FRANCE 4–2",
+          "accent": "SECOND WORLD TITLE",
+          "narration": "France won four to two and captured its second World Cup title. Griezmann, Pogba and Mbappe all scored. Which high scoring final is your favorite?",
+          "visual_categories": [
+            "kick",
+            "fans"
+          ]
+        }
+      ]
+    },
+    "2022-mbappe-final-hat-trick": {
+      "title": "Three Goals in a World Cup Final — and Still Lost #Shorts",
+      "idea": "2022-mbappe-final-hat-trick",
+      "sources": [
+        "https://www.fifa.com/en/tournaments/mens/worldcup/qatar2022/articles/france-argentina-lionel-messi-kylian-mbappe-fifa-world-cup-qatar-2022"
+      ],
+      "scenes": [
+        {
+          "heading": "THREE GOALS",
+          "accent": "QATAR 2022",
+          "narration": "Imagine scoring three goals in a World Cup final and still losing. Kylian Mbappe experienced that extraordinary twist against Argentina in twenty twenty-two.",
+          "visual_categories": [
+            "match",
+            "skill"
+          ]
+        },
+        {
+          "heading": "TWO QUICK GOALS",
+          "accent": "FRANCE FIGHTS BACK",
+          "narration": "France trailed two nil before Mbappe scored twice in quick succession. He scored again in extra time, taking his personal total in the final to three.",
+          "visual_categories": [
+            "kick",
+            "goal"
+          ]
+        },
+        {
+          "heading": "3–3",
+          "accent": "ARGENTINA ON PENALTIES",
+          "narration": "The game finished three all, and Argentina won the penalty shootout four to two. What was your most unforgettable moment from that final?",
+          "visual_categories": [
+            "goal",
+            "fans"
+          ]
+        }
+      ]
+    }
+  },
+  "aliases": {
+    "16-stadiums": "2026-host-stadium-count",
+    "16-stadiums-cinematic-v2": "2026-host-stadium-count",
+    "39-days": "2026-schedule-match-count",
+    "48-to-1": "2026-expanded-format",
+    "48-team-revolution": "2026-expanded-format",
+    "every-world-cup": "brazil-appearance-record"
+  }
+}

@@ -16,13 +16,14 @@ spoken=' '.join(s.text.strip() for s in segments)
 # Normalize common alternate transcriptions of narrated dates/counts.
 def norm(s):
     s=s.lower()
-    for a,b in [('16','sixteen'),('3','three'),('11','eleven'),('2','two'),('2026','twenty twenty six'),('39','thirty nine'),('104','one hundred and four'),('11th','eleventh'),('19th','nineteenth'),('48','forty eight'),('23','twenty three')]:s=re.sub(r'\b'+a+r'\b',b,s)
+    for a,b in [('16','sixteen'),('3','three'),('11','eleven'),('2','two'),('1994','nineteen ninety four'),('1970','nineteen seventy'),('2002','two thousand two'),('2010','twenty ten'),('2026','twenty twenty six'),('4','four'),('8','eight'),('116th','one hundred sixteenth'),('39','thirty nine'),('104','one hundred and four'),('11th','eleventh'),('19th','nineteenth'),('48','forty eight'),('23','twenty three')]:s=re.sub(r'\b'+a+r'\b',b,s)
     return re.findall(r'[a-z0-9]+',s)
 score=SequenceMatcher(None,norm(expected),norm(spoken),autojunk=False).ratio()
 start=SequenceMatcher(None,norm(expected)[:12],norm(spoken)[:12],autojunk=False).ratio()
 (out/'voice_transcript.txt').write_text(spoken+'\n')
-q.update({'spoken_script_similarity':round(score,4),'opening_similarity':round(start,4),'quality_gate_passed':score>=.68 and start>=.6})
+q.update({'spoken_script_similarity':round(score,4),'opening_similarity':round(start,4),'quality_gate_passed':score>=.85 and start>=.75})
 (out/'quality.json').write_text(json.dumps(q,indent=2)+'\n')
 if not q['quality_gate_passed']:raise RuntimeError('Narration verification failed')
 print(q)
+
 

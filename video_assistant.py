@@ -3,6 +3,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -15,53 +16,20 @@ ROOT=p.ROOT
 OUT=ROOT/'output'
 WORK=ROOT/'work_video'
 FPS=30
-SHORTS={
- '39-days': {
-  'title':'39 Days of Football | World Cup 2026 #Shorts',
-  'sources':['https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/fifa-world-cup-26-match-schedule-revealed'],
-  'scenes':[
-   {'heading':'39 DAYS','narration':'Thirty-nine calendar days. The twenty twenty-six World Cup opened on June eleventh and brought football fans together across North America.','context_category':'crowd','queries':['Estadio Azteca video','Azteca stadium video'],'anchors':['azteca']},
-   {'heading':'104 MATCHES','narration':'One hundred and four matches. An expanded schedule brought more football action, more teams, and more chances to cheer.','context_category':'match','queries':['BMO Field video','Toronto BMO stadium video'],'anchors':['bmo field']},
-   {'heading':'JULY 19','narration':'The final arrived on July nineteenth. Nearly six weeks of football came to a close. What was your favorite World Cup moment?','context_category':'goal','queries':['MetLife Stadium video','Meadowlands MetLife stadium video'],'anchors':['metlife']}
-  ]
- }
-}
+CATALOG=p.read('editorial_catalog.json')
+SHORTS=CATALOG['shorts']
+CATEGORIES=set(p.read('assistant_assets.json'))-{'dog','london'}
 
-SHORTS.update({
- 'every-world-cup': {
-  'title':'Brazil: 23 World Cups, Five Titles #Shorts',
-  'sources':['https://www.fifa.com/en/tournaments/mens/worldcup/articles/teams-most-wins-titles-trophies'],
-  'scenes':[
-   {'heading':'23 EDITIONS','narration':'Twenty-three editions, one remarkable record. Brazil appeared at every men’s World Cup through the twenty twenty-six tournament.','queries':['Brazil football supporters world cup video','Brazil fans world cup film'],'anchors':['brazil','fans']},
-   {'heading':'5 TITLES','narration':'Five championship victories: nineteen fifty-eight, sixty-two, seventy, ninety-four, and two thousand two. No other nation has won more.','queries':['Brazil football supporters video','Brazil national team fans video'],'anchors':['brazil','supporters']},
-   {'heading':'YOUR FAVORITE?','narration':'From one generation to the next, those famous yellow shirts became instantly recognizable. Which Brazilian team is your all-time favorite?','queries':['Brazil football team training video','Brazil national team training video'],'anchors':['brazil','training']}
-  ]
- },
- '48-to-1': {
-  'title':'48 Teams, Only One Champion | World Cup 2026 #Shorts',
-  'sources':['https://www.fifa.com/en/articles/article-fifa-world-cup-2026-mexico-canada-usa-new-format-tournament-football-soccer'],
-  'scenes':[
-   {'heading':'48 TEAMS','narration':'Forty-eight nations entered the biggest men’s World Cup format ever. They started in twelve groups of four teams each.','queries':['BC Place stadium video','Vancouver BC Place video'],'anchors':['bc place']},
-   {'heading':'32 REMAIN','narration':'The best two teams in every group advanced, joined by eight third-place teams. That created the new round of thirty-two.','queries':['AT&T Stadium video','Dallas Cowboys stadium video'],'anchors':['stadium','dallas']},
-   {'heading':'ONE CHAMPION','narration':'Then came knockout football, where one defeat could end the dream. Which World Cup format do you prefer, old or new?','queries':['Lumen Field Seattle video','Seattle CenturyLink Field video'],'anchors':['seattle','field']}
-  ]
- }
-})
+def idea_id(key):
+    return CATALOG['aliases'].get(key, SHORTS.get(key,{}).get('idea',key))
 
+def validate_visual_plan(scenes):
+    for scene in scenes:
+        cats=scene.get('visual_categories')
+        if not isinstance(cats,list) or len(cats)!=2 or not all(c in CATEGORIES for c in cats) or cats[0]==cats[1]:
+            raise RuntimeError('Missing two distinct reviewed footage categories: '+scene['heading'])
+    return scenes
 
-
-# Explicit owner-requested remake; never selected by automatic topic rotation.
-REMAKE_ID = '16-stadiums-cinematic-v2'
-SHORTS[REMAKE_ID] = {
-    'title': '16 Stadiums. 3 Countries. One World Cup. #Shorts',
-    'sources': ['https://www.fifa.com/en/articles/fifa-to-announce-host-cities-for-fifa-world-cup-2026',
-                'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/watch-host-cities-2026-world-cup-video'],
-    'scenes': [
-        {'heading':'16 STADIUMS','accent':'ONE WORLD CUP', 'narration':'Sixteen stadiums across three countries. The twenty twenty-six World Cup brought the biggest football tournament in history to North America.', 'context_category':'stadium','context_only':True},
-        {'heading':'11 • 3 • 2','accent':'USA  /  MEXICO  /  CANADA','narration':'Eleven venues in the United States, three in Mexico, and two in Canada. For the first time, three nations shared hosting duties.', 'context_category':'stadium','context_only':True},
-        {'heading':'WHICH STADIUM?', 'accent':'TELL US IN THE COMMENTS','narration':'From giant arenas to unforgettable crowds, sixteen cities welcomed the world. Which host stadium was your favorite? Tell us in the comments.', 'context_category':'crowd','context_only':True}
-    ]
-}
 
 def history():
     return p.read('upload_history.json')
@@ -83,11 +51,13 @@ def select_episode(value):
 
 def select_short(value):
     h=p.read('production_history.json')
-    used=set(h['previous_short_previews'])
-    for key in SHORTS:
-        if value in ('auto',key) and key not in used and not (value=='auto' and key==REMAKE_ID):
-            return key,SHORTS[key]
-    raise RuntimeError('Unknown or previously produced short; no repeat allowed')
+    used={idea_id(x) for x in h['previous_short_previews']}
+    used.update(h.get('previous_short_ideas',[]))
+    for key,story in SHORTS.items():
+        if value in ('auto',key) and idea_id(key) not in used:
+            validate_visual_plan(story['scenes'])
+            return key,story
+    raise RuntimeError('Unknown, exhausted, or previously produced idea; no repeat allowed. Add a new sourced editorial brief.')
 
 
 def normalize(x):
@@ -100,17 +70,55 @@ def match_title(title, anchors, year=None):
 
 
 def episode_scenes(episode):
-    scenes,sources=p.make_script(episode)
-    for scene in scenes:
-        # Require specific edition evidence in the video's filename, not generic football.
-        query=scene.get('query','')
-        tokens=[x for x in normalize(query).split() if len(x)>2 and x not in {'fifa','world','cup','football','soccer','match','final','stadium',str(episode['year'])}]
-        if not tokens:
-            raise RuntimeError('No specific video search terms for '+scene['heading'])
-        scene['queries']=[query+' video',query+' film']
-        scene['anchors']=list(dict.fromkeys(tokens))[:2]
-    return scenes,sources
+    if str(episode['year'])=='1970':
+        brief=p.read('episode_1970_video.json')
+        scenes,sources=brief['scenes'],brief['sources']
+        p.validate_script(scenes)
+    else:
+        scenes,sources=p.make_script(episode,video_mode=True)
+    return validate_visual_plan(scenes),sources
 
+
+ROLE_SEARCH={
+    'crowd':('soccer stadium crowd','crowd'),'fans':('football fans cheering','fans'),
+    'match':('soccer match players','soccer'),'training':('football players training','training'),
+    'goal':('soccer goalkeeper goal','goal'),'kick':('soccer player kicking ball','kick'),
+    'stadium':('aerial football stadium','stadium'),'team':('soccer team huddle','team'),
+    'ball':('soccer ball close up','ball'),'skill':('soccer dribbling ball','dribbling')
+}
+
+def search_stock(role,need,used,hashes):
+    key=os.environ.get('PEXELS_API_KEY','').strip()
+    if not key:return None
+    import requests
+    import assistant_stadium_short as stock
+    query,anchor=ROLE_SEARCH[role]
+    for page in (1,2,3):
+        try:
+            r=requests.get('https://api.pexels.com/v1/videos/search',headers={'Authorization':key},
+                           params={'query':query,'size':'medium','per_page':30,'page':page},timeout=20)
+            r.raise_for_status()
+            candidates=r.json().get('videos',[])
+        except Exception as e:
+            print('Stock search unavailable:',type(e).__name__,flush=True);return None
+        for item in candidates:
+            ident=str(item.get('id',''));url=item.get('url','');slug=urllib.parse.urlsplit(url).path.replace('-',' ')
+            if not ident.isdigit() or ident in used or urllib.parse.urlsplit(url).hostname not in {'www.pexels.com','pexels.com'}:continue
+            if anchor not in slug.casefold() or not any(x in slug.casefold() for x in ('soccer','football')):continue
+            if item.get('duration',0)<need+.15:continue
+            files=sorted(item.get('video_files',[]),key=lambda f:abs((f.get('width') or 0)*(f.get('height') or 0)-1920*1080))
+            for f in files:
+                link=f.get('link','')
+                if f.get('file_type')!='video/mp4' or min(f.get('width') or 0,f.get('height') or 0)<680 or urllib.parse.urlsplit(link).hostname not in {'videos.pexels.com','www.pexels.com'}:continue
+                target=WORK/f'pexels_{ident}.mp4'
+                try:
+                    stock.download(link,target,limit=110*1024*1024)
+                    digest=hashlib.sha256(target.read_bytes()).hexdigest()
+                    if digest in hashes or p.duration(target)<need+.15 or not has_motion(target,need):continue
+                    used.add(ident);hashes.add(digest)
+                    return target,{'file':ident,'author':item.get('user',{}).get('name','Pexels contributor'),'license':'Pexels License','license_url':'https://www.pexels.com/license/','page':url,'sha256':digest,'category':role,'note':'Illustrative footage; review before upload.'}
+                except Exception:continue
+    return None
 
 def find_context(scene,min_seconds,used,hashes):
     cat=scene.get('context_category')
@@ -119,9 +127,9 @@ def find_context(scene,min_seconds,used,hashes):
     import assistant_stadium_short as stock
     previous={'31472382','8939228','40059252','32175871'}  # actual clips in previous stadium preview
     pools=p.read('assistant_assets.json')
-    related={'crowd':['stadium'],'match':['training','skill'],'goal':['kick','ball'],'stadium':['crowd']}
-    candidates=[x for c in [cat]+related.get(cat,[]) for x in pools[c]]
-    for ident,fps,slug in candidates:
+    related={'crowd':['fans'],'fans':['crowd'],'match':['training'],'training':['match'],'goal':['kick'],'kick':['goal'],'stadium':['crowd'],'team':['training'],'ball':['skill'],'skill':['ball']}
+    candidates=[(c,x) for c in [cat]+related.get(cat,[]) for x in pools.get(c,[])]
+    for actual,(ident,fps,slug) in candidates:
         name=str(ident)
         if name in used or name in previous or (cat=='stadium' and name=='8938604'):continue  # field-only framing is not a stadium establishing shot
         target=WORK/f'pexels_{ident}.mp4'
@@ -135,12 +143,21 @@ def find_context(scene,min_seconds,used,hashes):
                 sha=hashlib.sha256(target.read_bytes()).hexdigest()
                 if min(stream['width'],stream['height'])<680 or p.duration(target)<min_seconds+.15 or sha in hashes or not has_motion(target,min_seconds):continue
                 used.add(name);hashes.add(sha)
-                return target,{'file':name,'author':'Pexels contributor (see source page)','license':'Pexels License','license_url':'https://www.pexels.com/license/','page':f'https://www.pexels.com/video/{slug}-{ident}/','sha256':sha,'note':'Illustrative modern football footage, not the actual 2026 event.'}
+                return target,{'file':name,'author':'Pexels contributor (see source page)','license':'Pexels License','license_url':'https://www.pexels.com/license/','page':f'https://www.pexels.com/video/{slug}-{ident}/','sha256':sha,'category':actual,'requested_category':cat,'note':'Illustrative modern football footage, not archival tournament footage.'}
             except Exception as e: print('Context candidate rejected:',name,type(e).__name__,flush=True)
-    if scene.get('context_only'):raise RuntimeError('No valid licensed moving clip for '+scene['heading'])
-    generic={'crowd':(['football supporters','soccer crowd'],['supporters']),'match':(['association football match','soccer match'],['football']),'goal':(['football goal','soccer goal'],['goal'])}
-    queries,anchors=generic[cat]
-    return find_video({'heading':scene['heading'],'queries':queries,'anchors':anchors},None,min_seconds,used,hashes)
+    found=search_stock(cat,min_seconds,used|previous,hashes)
+    if found:
+        used.add(found[1]['file']);return found
+    generic={
+        'crowd':('football supporters','supporters'),'fans':('football fans','fans'),
+        'match':('association football match','football'),'training':('football training','training'),
+        'goal':('football goal','goal'),'kick':('football penalty kick','kick'),
+        'stadium':('football stadium','stadium'),'team':('football team training','team'),
+        'ball':('football ball skills','ball'),'skill':('football dribbling','dribbling')}
+    query,anchor=generic[cat]
+    path,credit=find_video({'heading':scene['heading'],'queries':[query],'anchors':[anchor]},None,min_seconds,used,hashes)
+    credit.update(category=cat,note='Illustrative football footage; no claim that this is the narrated historical match.')
+    return path,credit
 
 
 def has_motion(path, seconds):
@@ -198,7 +215,9 @@ def caption_file(caps,headings,portrait,context):
       'Style: Context,DejaVu Sans,26,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,2,0,5,85,85,0,1',
     ] if portrait else [
       'Style: Default,DejaVu Sans,62,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,5,1,2,85,160,75,1',
-      'Style: Hook,DejaVu Sans,88,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,6,2,8,90,90,65,1',
+      'Style: Hook,DejaVu Sans Condensed,70,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,95,100,0,0,1,4,1,8,90,90,60,1',
+      'Style: Accent,DejaVu Sans,42,&H0046CBF5,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,2,1,8,90,90,150,1',
+      'Style: Context,DejaVu Sans,29,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,3,1,9,65,65,24,1',
     ]
     header=f'[Script Info]\nScriptType: v4.00+\nPlayResX: {w}\nPlayResY: {h}\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
     header+='\n'.join(styles)+'\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
@@ -210,10 +229,13 @@ def caption_file(caps,headings,portrait,context):
         if portrait:
             lines.append(line(a,b,'Hook',s,r'{\pos(505,1240)\fad(140,100)}'))
             if accent:lines.append(line(a,b,'Accent',accent,r'{\pos(505,1380)\fad(140,100)}'))
-        else:lines.append(line(a,b,'Hook',s))
+        else:
+            lines.append(line(a,b,'Hook',s))
+            if accent:lines.append(line(a,b,'Accent',accent))
     if portrait:
         lines.append(line(0,30,'Accent','WORLD CUP CHRONICLES',r'{\pos(505,245)\fs31\fsp4\c&HFFFFFF&}'))
         if context:lines.append(line(0,30,'Context','ILLUSTRATIVE FOOTAGE',r'{\pos(505,1710)}'))
+    elif context:lines.append(line(0,240,'Context','ILLUSTRATIVE FOOTAGE'))
     path=WORK/'captions.ass';path.write_text(header+'\n'.join(lines)+'\n');return path
 
 
@@ -239,7 +261,7 @@ async def produce(fmt,value,smoke=False):
         folder.mkdir()
     portrait=fmt=='short';w,h=(1080,1920) if portrait else (1920,1080);seconds=30 if portrait else 240
     if portrait:
-        key,story=('39-days',SHORTS['39-days']) if smoke else select_short(value);scenes=story['scenes'];title=story['title'];sources=story['sources'];year=None
+        key,story=('fixture',next(iter(SHORTS.values()))) if smoke else select_short(value);scenes=story['scenes'];title=story['title'];sources=story['sources'];year=None
     else:
         ep=select_episode(value);key=str(ep['year']);title=f"World Cup Chronicles EP{ep['number']:02d} | {key}: {ep['angle']}";year=ep['year']
         if smoke:scenes=[{'heading':f'TEST SCENE {i+1}','narration':'Test audio only.'} for i in range(12)];sources=[]
@@ -266,15 +288,17 @@ async def produce(fmt,value,smoke=False):
             if smoke:
                 source=WORK/f'fixture_{i}_{j}.mp4';p.ff('-f','lavfi','-i',f'testsrc2=size=480x270:rate=30:duration={frames_part/FPS+.2}','-c:v','libx264','-preset','ultrafast',source)
                 credit={'file':source.name,'note':'SYNTHETIC TEST ONLY'}
-            else:source,credit=find_video(scene,year,frames_part/FPS,used,hashes)
+            else:
+                role=scene['visual_categories'][j]
+                source,credit=find_context({**scene,'context_category':role,'context_only':True},frames_part/FPS,used,hashes)
             dest=WORK/f'clip_{i:02d}_{j}.mp4';clip_video(source,dest,frames_part,w,h);video_parts.append(dest);credits.append(credit)
-            shots.append({'scene':i,'file':credit['file'],'frames':frames_part,'kind':'video','scene_heading':scene['heading']})
+            shots.append({'scene':i,'file':credit['file'],'frames':frames_part,'kind':'video','scene_heading':scene['heading'],'category':credit.get('category','fixture')})
         begin=offset/FPS;offset+=frames
-        if portrait or i==1:headings.append((begin,offset/FPS if portrait else min(offset/FPS,begin+3),scene['heading'],scene.get('accent','')))
+        headings.append((begin,offset/FPS if portrait else min(offset/FPS,begin+4),scene['heading'],scene.get('accent',scene.get('fact',''))))
         p.write(OUT/'shot_plan.json',shots);p.write(OUT/'credits.json',credits)
     if len({s['file'] for s in shots})!=len(shots) or sum(s['frames'] for s in shots)!=seconds*FPS:raise RuntimeError('Duplicate video or duration mismatch')
     p.concat(video_parts,WORK/'picture.mp4','video');p.concat(audio_parts,WORK/'voice.wav','audio')
-    subs=caption_file(caps,headings,portrait,portrait and not smoke)
+    subs=caption_file(caps,headings,portrait,not smoke)
     output=OUT/('short.mp4' if portrait else 'episode.mp4')
     music_credit=None;mix=[];audio_filter='[1:a]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[a]'
     if not smoke:
@@ -284,12 +308,20 @@ async def produce(fmt,value,smoke=False):
         except Exception as e: print('Licensed music not available; voice-only preview:',type(e).__name__)
     visual_filter=(f'drawbox=x=0:y=1100:w=iw:h=365:color=black@0.60:t=fill,drawbox=x=465:y=1140:w=80:h=5:color=0xF5CB46:t=fill,' if portrait else '')+f'ass={subs}'
     p.ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix,'-filter_complex_threads','2','-filter_complex',f'[0:v]{visual_filter}[v];'+audio_filter,'-map','[v]','-map','[a]','-t',seconds,'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output)
-    result=verify(output,w,h,seconds);result.update({'production_version':'video-only-cinematic-v2','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
-    desc='Independent football documentary. '+('Licensed football context footage, not tournament match broadcasts.' if portrait else 'Licensed archive video; verify every depicted event before posting.')+'\n\nSources:\n'+'\n'.join(sources)+'\n\nCredits:\n'+'\n'.join(f"{c.get('file')} | {c.get('author','')} | {c.get('license','')} {c.get('license_url','')} | {c.get('page','')}" for c in credits)+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
+    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
+    footage_credit_lines=[]
+    for credit in credits:
+        if credit.get('license')=='Pexels License':
+            footage_credit_lines.append(f"{credit.get('author','Pexels contributor')} | {credit.get('page','')}")
+        else:footage_credit_lines.append(f"{credit.get('author','')} | {credit.get('license','')} | {credit.get('page','')}")
+    desc=title+'\n\nIndependent football documentary. All contextual footage is illustrative, not tournament match broadcasts. Watch and share your favorite moment in the comments.\n\nSources:\n'+'\n'.join(sources)+'\n\nFootage credits:\n'+'\n'.join(footage_credit_lines)+'\nPexels footage license: https://www.pexels.com/license/'+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
     if music_credit: desc+='\nMusic: '+music_credit['title']+' / '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']
     p.write(OUT/'music_credit.json',music_credit)
     if not smoke and len(desc.encode('utf-8'))>5000:raise RuntimeError('Credits exceed YouTube description limit')
     p.write(OUT/'metadata.json',{'title':title,'description':desc,'format':fmt,'id':key,'review_required':True,'test_fixture':smoke})
+    (OUT/'TITLE.txt').write_text(title+'\n',encoding='utf-8')
+    (OUT/'DESCRIPTION.txt').write_text(desc+'\n',encoding='utf-8')
+    (OUT/'captions.ass').write_bytes(subs.read_bytes())
     p.write(OUT/'quality.json',result)
     p.ff('-ss','1','-i',output,'-frames:v','1','-q:v','2',OUT/'thumbnail.jpg')
     print(json.dumps(result),flush=True)
@@ -298,4 +330,5 @@ async def produce(fmt,value,smoke=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--format',choices=['episode','short'],default='short');parser.add_argument('--topic',default='auto');parser.add_argument('--smoke',action='store_true');args=parser.parse_args()
     asyncio.run(produce(args.format,args.topic,args.smoke))
+
 
