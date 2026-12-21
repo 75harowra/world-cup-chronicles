@@ -147,8 +147,8 @@ def make_script(ep,video_mode=False):
     validate_script(scenes)
     return scenes,sources
 
-def validate_script(scenes):
-    if len(scenes)!=SCENES: raise ValueError('Exactly 12 scenes required')
+def validate_script(scenes, expected_scenes=SCENES, total_words=(440,635)):
+    if len(scenes)!=expected_scenes: raise ValueError(f'Exactly {expected_scenes} scenes required')
     seen=set()
     for s in scenes:
         for k in ('heading','fact','narration'):
@@ -164,7 +164,7 @@ def validate_script(scenes):
     if question.casefold() not in narration.casefold() or 'comment' not in narration.lower():
         raise ValueError('Final narration must ask the same question and invite comments')
     if any(s.get('question') for s in scenes[:-1]): raise ValueError('Only the final scene contains the viewer question')
-    if not 440<=sum(len(s['narration'].split()) for s in scenes)<=635: raise ValueError('Invalid total narration length')
+    if not total_words[0]<=sum(len(s['narration'].split()) for s in scenes)<=total_words[1]: raise ValueError('Invalid total narration length')
 
 def license_ok(meta):
     short=text(meta.get('LicenseShortName',{}).get('value'))
