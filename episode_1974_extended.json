@@ -121,8 +121,8 @@
       "fact": "THE DUTCH CHASE AN EQUALIZER",
       "narration": "The Netherlands still had time to respond. They continued to seek a way back into the match, but Germany resisted, with Sepp Maier guarding the goal and his teammates defending the advantage. The equalizer never arrived, and the score remained two one until the final whistle.",
       "visual_categories": [
-        "training",
-        "goal"
+        "goal",
+        "crowd"
       ]
     },
     {
@@ -130,8 +130,8 @@
       "fact": "STYLE AND RESULTS",
       "narration": "The final highlighted two different strengths. Dutch players used constant movement and passing to create space; the hosts combined technical ability with resilience under pressure. The result was decided by moments of finishing and defensive organization. The scoreline remains a reminder that football rewards more than possession.",
       "visual_categories": [
-        "team",
-        "skill"
+        "kick",
+        "fans"
       ]
     },
     {
@@ -139,7 +139,7 @@
       "fact": "WEST GERMANY'S SECOND TITLE",
       "narration": "West Germany became world champions for the second time. Beckenbauer lifted the new World Cup trophy, introduced at the nineteen seventy-four tournament. The Netherlands departed without the championship, but their style of football left a lasting impression on generations of players, coaches and supporters.",
       "visual_categories": [
-        "stadium",
+        "crowd",
         "fans"
       ]
     },
