@@ -11,11 +11,13 @@ import urllib.parse
 from pathlib import Path
 
 import production as p
+import archive_1974 as archive
 
 ROOT=p.ROOT
 OUT=ROOT/'output'
 WORK=ROOT/'work_video'
 FPS=30
+PORTRAIT=False
 CATALOG=p.read('editorial_catalog.json')
 SHORTS=CATALOG['shorts']
 CATEGORIES=set(p.read('assistant_assets.json'))-{'dog','london'}
@@ -99,7 +101,7 @@ def search_stock(role,need,used,hashes):
     for page in (1,2,3):
         try:
             r=requests.get('https://api.pexels.com/v1/videos/search',headers={'Authorization':key},
-                           params={'query':query,'size':'medium','per_page':30,'page':page},timeout=20)
+                           params={'query':query,'size':'medium','orientation':'landscape' if not PORTRAIT else 'portrait','per_page':30,'page':page},timeout=20)
             r.raise_for_status()
             candidates=r.json().get('videos',[])
         except Exception as e:
@@ -112,12 +114,12 @@ def search_stock(role,need,used,hashes):
             files=sorted(item.get('video_files',[]),key=lambda f:abs((f.get('width') or 0)*(f.get('height') or 0)-1920*1080))
             for f in files:
                 link=f.get('link','')
-                if f.get('file_type')!='video/mp4' or min(f.get('width') or 0,f.get('height') or 0)<680 or urllib.parse.urlsplit(link).hostname not in {'videos.pexels.com','www.pexels.com'}:continue
+                if (not PORTRAIT and not landscape_dimensions(f.get('width') or 0,f.get('height') or 0)) or f.get('file_type')!='video/mp4' or min(f.get('width') or 0,f.get('height') or 0)<680 or urllib.parse.urlsplit(link).hostname not in {'videos.pexels.com','www.pexels.com'}:continue
                 target=WORK/f'pexels_{ident}.mp4'
                 try:
                     stock.download(link,target,limit=110*1024*1024)
                     digest=hashlib.sha256(target.read_bytes()).hexdigest()
-                    if digest in hashes or p.duration(target)<minimum_source_seconds(need) or not has_motion(target,min(need,p.duration(target)-.15)):continue
+                    if (not PORTRAIT and not landscape_source(target)) or digest in hashes or p.duration(target)<minimum_source_seconds(need) or not has_motion(target,min(need,p.duration(target)-.15)):continue
                     used.add(ident);hashes.add(digest)
                     return target,{'file':ident,'author':item.get('user',{}).get('name','Pexels contributor'),'license':'Pexels License','license_url':'https://www.pexels.com/license/','page':url,'sha256':digest,'category':role,'note':'Illustrative footage; review before upload.'}
                 except Exception:continue
@@ -144,7 +146,7 @@ def find_context(scene,min_seconds,used,hashes):
                 if not target.is_file() or target.stat().st_size==0:stock.download(url,target,limit=110*1024*1024)
                 stream=next(x for x in p.probe(target)['streams'] if x['codec_type']=='video')
                 sha=hashlib.sha256(target.read_bytes()).hexdigest()
-                if min(stream['width'],stream['height'])<680 or p.duration(target)<minimum_source_seconds(min_seconds) or sha in hashes or not has_motion(target,min(min_seconds,p.duration(target)-.15)):break
+                if (not PORTRAIT and not landscape_source(target)) or min(stream['width'],stream['height'])<680 or p.duration(target)<minimum_source_seconds(min_seconds) or sha in hashes or not has_motion(target,min(min_seconds,p.duration(target)-.15)):break
                 used.add(name);hashes.add(sha)
                 return target,{'file':name,'author':'Pexels contributor (see source page)','license':'Pexels License','license_url':'https://www.pexels.com/license/','page':f'https://www.pexels.com/video/{slug}-{ident}/','sha256':sha,'category':actual,'requested_category':cat,'note':'Illustrative modern football footage, not archival tournament footage.'}
             except Exception as e:
@@ -194,7 +196,7 @@ def find_video(scene, year, min_seconds, used, hashes):
                 if digest in hashes:continue
                 path=WORK/(digest[:20]+Path(title).suffix);path.write_bytes(content)
                 stream=next(s for s in p.probe(path)['streams'] if s['codec_type']=='video')
-                if min(stream['width'],stream['height'])<360 or p.duration(path)<min_seconds+0.15:continue
+                if (not PORTRAIT and not landscape_source(path)) or min(stream['width'],stream['height'])<360 or p.duration(path)<min_seconds+0.15:continue
                 # Reject static videos by comparing frames at 0.5s, midpoint, and end.
                 frame_hashes=[]
                 for t in (0.5,min_seconds/2,min_seconds-0.25):
@@ -219,8 +221,8 @@ def caption_file(caps,headings,portrait,context):
       'Style: Accent,DejaVu Sans,46,&H0046CBF5,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,1,0,1,2,0,5,85,110,0,1',
       'Style: Context,DejaVu Sans,26,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,2,0,5,85,85,0,1',
     ] if portrait else [
-      'Style: Default,DejaVu Sans,62,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,5,1,2,85,160,75,1',
-      'Style: Hook,DejaVu Sans Condensed,70,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,95,100,0,0,1,4,1,8,90,90,60,1',
+      'Style: Default,DejaVu Sans,70,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,3,10,0,2,110,110,62,1',
+      'Style: Hook,DejaVu Sans Condensed,60,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,1,0,0,0,95,100,0,0,1,4,1,8,90,90,60,1',
       'Style: Accent,DejaVu Sans,42,&H0046CBF5,&H000000FF,&H00101010,&H00000000,1,0,0,0,100,100,0,0,1,2,1,8,90,90,150,1',
       'Style: Context,DejaVu Sans,29,&H00FFFFFF,&H000000FF,&H00101010,&H00000000,0,0,0,0,100,100,0,0,1,3,1,9,65,65,24,1',
     ]
@@ -244,9 +246,30 @@ def caption_file(caps,headings,portrait,context):
     path=WORK/'captions.ass';path.write_text(header+'\n'.join(lines)+'\n');return path
 
 
+def landscape_dimensions(w,h):
+    return h>=720 and w>=1280 and 1.33<=w/h<=2.1
+
+def landscape_source(path):
+    v=next(x for x in p.probe(path)['streams'] if x['codec_type']=='video')
+    rotation=int(v.get('tags',{}).get('rotate',0))
+    rotation=next((int(x['rotation']) for x in v.get('side_data_list',[]) if 'rotation' in x),rotation)
+    return rotation%180==0 and landscape_dimensions(v['width'],v['height'])
+
+def frame_fill(path, seconds):
+    """Reject baked-in uniform dark side/top bands, not naturally dark scenes."""
+    for t in (seconds*.15,seconds*.50,seconds*.85):
+        raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',str(path),'-frames:v','1','-vf','scale=160:90,format=gray','-f','rawvideo','-'],timeout=30)
+        if len(raw)!=14400: raise RuntimeError('Missing sampled frame')
+        def dark_border(xs,ys):
+            v=[raw[y*160+x] for y in ys for x in xs]
+            return max(v)-min(v)<=11 and sum(v)/len(v)<35
+        if ((dark_border(range(8),range(15,75)) and dark_border(range(152,160),range(15,75))) or
+            (dark_border(range(20,140),range(5)) and dark_border(range(20,140),range(85,90)))):
+            raise RuntimeError('Uniform dark borders detected in '+str(path))
+
 def clip_video(source,target,frames,w,h):
-    # Portrait uses a full-screen centered crop; landscape preserves the full archival composition.
-    vf=(f'scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h},setsar=1,fps={FPS}' if h>w else f'scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x10141b,setsar=1,fps={FPS}')
+    if h<w and not landscape_source(source):raise RuntimeError('Reject narrow or low-resolution landscape source')
+    vf=f'scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h},setsar=1,fps={FPS}'
     source_duration=p.duration(source);need=frames/FPS
     speed=min(1.0,(source_duration-.10)/need)
     if speed<.82:raise RuntimeError('Source too short; no loop or freeze allowed')
@@ -254,6 +277,7 @@ def clip_video(source,target,frames,w,h):
         vf=f'setpts=PTS/{speed:.8f},'+vf
     p.ff('-i',source,'-vf',vf, '-frames:v',frames,'-an','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p',target)
     if abs(p.duration(target)-frames/FPS)>.12:raise RuntimeError('Incomplete moving clip')
+    if w>h:frame_fill(target,frames/FPS)
 
 
 def verify(path,w,h,seconds):
@@ -298,14 +322,14 @@ def render_editorial_motion(scene,target,frames,variant):
 
 
 async def produce(fmt,value,smoke=False):
-    global OUT,WORK
+    global OUT,WORK,PORTRAIT
     if smoke: OUT=ROOT/'smoke_output';WORK=ROOT/'smoke_work'
     p.WORK=WORK
     for folder in (OUT,WORK):
         if folder.exists():shutil.rmtree(folder)
         folder.mkdir()
-    portrait=fmt=='short';w,h=(1080,1920) if portrait else (1920,1080);seconds=30 if portrait else 240
-    extended=fmt=='episode' and value=='1974-extended-330' and not smoke
+    portrait=fmt=='short';PORTRAIT=portrait;w,h=(1080,1920) if portrait else (1920,1080);seconds=30 if portrait else 240
+    extended=fmt=='episode' and value in ('1974-extended-330','1974-archive-330','1974') and not smoke
     revision=None
     if extended:
         brief=p.read('episode_1974_extended.json')
@@ -336,9 +360,7 @@ async def produce(fmt,value,smoke=False):
     p.SECONDS=seconds;pace,frame_lengths=p.speech_timing(speech)
     previous={} if smoke else p.read('production_history.json')
     used=set(previous.get('previous_video_ids',[]));hashes=set(previous.get('previous_video_hashes',[]));credits=[];video_parts=[];audio_parts=[];caps=[];headings=[];offset=0;shots=[]
-    if extended:
-        # Reuse only source clips from this same episode's first cut; protect every other video.
-        used.difference_update(brief['reuse']['ids']);hashes.difference_update(brief['reuse']['hashes'])
+    if extended and len(archive.PLAN)!=len(scenes):raise RuntimeError('Historical plan does not match script')
     for i,(scene,spoken,frames) in enumerate(zip(scenes,speech,frame_lengths),1):
         wav,c=p.render_speech(spoken,pace,frames,i,offset/FPS);audio_parts.append(wav);caps.extend(c)
         # Two distinct moving clips per narrative beat, with short dynamic cuts.
@@ -346,29 +368,43 @@ async def produce(fmt,value,smoke=False):
         for j in range(count):
             frames_part=round((j+1)*frames/count)-round(j*frames/count)
             if smoke:
-                source=WORK/f'fixture_{i}_{j}.mp4';p.ff('-f','lavfi','-i',f'testsrc2=size=480x270:rate=30:duration={frames_part/FPS+.2}','-c:v','libx264','-preset','ultrafast',source)
+                source=WORK/f'fixture_{i}_{j}.mp4';p.ff('-f','lavfi','-i',f'testsrc2=size=1280x720:rate=30:duration={frames_part/FPS+.2}','-c:v','libx264','-preset','ultrafast',source)
                 credit={'file':source.name,'note':'SYNTHETIC TEST ONLY'}
+            elif extended:
+                shot=archive.PLAN[i-1][j]
+                source=WORK/f'archive_{i:02d}_{j}.mp4'
+                if shot:
+                    photo,credit=archive.photo(shot,WORK,used,hashes)
+                    archive.motion(photo,source,frames_part)
+                else:
+                    archive.graphic(scene,i,j,source,frames_part)
+                    credit={'file':f'1974-archive-graphic-{i}-{j}','author':'World Cup Chronicles','license':'Original editorial graphic','page':'','editorial_animation':True,'label':'Original fact graphic','note':'Original graphic, not match footage.'}
             else:
                 role=scene['visual_categories'][j]
-                try:
-                    source,credit=find_context({**scene,'context_category':role,'context_only':True},frames_part/FPS,used,hashes)
-                except RuntimeError:
-                    if not extended:raise
-                    # Preserve all available genuine video; fill only unavailable late shots with original moving diagrams.
-                    if i<13 or sum(bool(c.get('editorial_animation')) for c in credits)>=8:raise
-                    source=WORK/f'editorial_{i:02d}_{j}.mp4'
-                    render_editorial_motion(scene,source,frames_part+6,i*2+j)
-                    credit={'file':f'1974-330-original-animation-{i}-{j}','author':'World Cup Chronicles','license':'Original editorial animation','page':'','editorial_animation':True,'category':'tactical illustration','note':'Original animated explanatory graphic; not actual match footage.'}
-            dest=WORK/f'clip_{i:02d}_{j}.mp4';clip_video(source,dest,frames_part,w,h);video_parts.append(dest);credits.append(credit)
-            shots.append({'scene':i,'file':credit['file'],'frames':frames_part,'kind':'animation' if credit.get('editorial_animation') else 'video','scene_heading':scene['heading'],'category':credit.get('category','fixture')})
+                source,credit=find_context({**scene,'context_category':role,'context_only':True},frames_part/FPS,used,hashes)
+            dest=WORK/f'clip_{i:02d}_{j}.mp4'
+            if extended:
+                shutil.copyfile(source,dest);frame_fill(dest,frames_part/FPS)
+            else:
+                clip_video(source,dest,frames_part,w,h)
+            video_parts.append(dest);credits.append(credit)
+            shots.append({'scene':i,'file':credit['file'],'frames':frames_part,'kind':'photo' if credit.get('archive_photo') else ('animation' if credit.get('editorial_animation') else 'video'),'scene_heading':scene['heading'],'category':credit.get('category','fixture'),'label':credit.get('label','')})
         begin=offset/FPS;offset+=frames
         headings.append((begin,offset/FPS if portrait else min(offset/FPS,begin+4),scene['heading'],scene.get('accent',scene.get('fact',''))))
         p.write(OUT/'shot_plan.json',shots);p.write(OUT/'credits.json',credits)
     if len({s['file'] for s in shots})!=len(shots) or sum(s['frames'] for s in shots)!=seconds*FPS:raise RuntimeError('Duplicate video or duration mismatch')
     real_ratio=sum(x['frames'] for x in shots if x['kind']=='video')/(seconds*FPS)
-    if not smoke and (real_ratio < (.73 if extended else 1.0)):raise RuntimeError('Insufficient moving real footage')
+    archive_ratio=sum(x['frames'] for x in shots if x['kind']=='photo')/(seconds*FPS)
+    if not smoke and ((extended and archive_ratio<.55) or (not extended and real_ratio<1.0)):raise RuntimeError('Insufficient historical photographs or moving footage')
     p.concat(video_parts,WORK/'picture.mp4','video');p.concat(audio_parts,WORK/'voice.wav','audio')
-    subs=caption_file(caps,headings,portrait,not smoke)
+    subs=caption_file(caps,headings,portrait,not smoke and not extended)
+    if extended:
+        start=0
+        with subs.open('a') as f:
+            for shot in shots:
+                end=start+shot['frames']/FPS
+                label=('ARCHIVE PHOTO • '+shot['label']) if shot['kind']=='photo' else 'EDITORIAL FACT GRAPHIC'
+                f.write(f'Dialogue: 2,{ass_stamp(start)},{ass_stamp(end)},Context,,0,0,0,,{label}\n');start=end
     output=OUT/('short.mp4' if portrait else 'episode.mp4')
     music_credit=None;mix=[];audio_filter='[1:a]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[a]'
     if not smoke:
@@ -378,13 +414,15 @@ async def produce(fmt,value,smoke=False):
         except Exception as e: print('Licensed music not available; voice-only preview:',type(e).__name__)
     visual_filter=(f'drawbox=x=0:y=1100:w=iw:h=365:color=black@0.60:t=fill,drawbox=x=465:y=1140:w=80:h=5:color=0xF5CB46:t=fill,' if portrait else '')+f'ass={subs}'
     p.ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix,'-filter_complex_threads','2','-filter_complex',f'[0:v]{visual_filter}[v];'+audio_filter,'-map','[v]','-map','[a]','-t',seconds,'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output)
-    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3.1','format':fmt,'id':key,'video_ratio':1.0,'real_footage_ratio':round(real_ratio,4),'animation_clips':sum(x['kind']=='animation' for x in shots),'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'revision':revision,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
+    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3.1','format':fmt,'id':key,'video_ratio':1.0 if not extended else round(real_ratio,4),'archive_photo_ratio':round(archive_ratio,4),'full_frame_gate_passed':True,'real_footage_ratio':round(real_ratio,4),'animation_clips':sum(x['kind']=='animation' for x in shots),'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'revision':revision,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
     footage_credit_lines=[]
     for credit in credits:
-        if credit.get('license')=='Pexels License':
+        if credit.get('archive_photo'):
+            footage_credit_lines.append(f"{credit['author']} | {credit['license']} {credit['license_url']} | {credit['short_page']} (cropped/animated)")
+        elif credit.get('license')=='Pexels License':
             footage_credit_lines.append(f"{credit.get('author','Pexels contributor')} | {credit.get('page','')}")
         else:footage_credit_lines.append(f"{credit.get('author','')} | {credit.get('license','')} | {credit.get('page','')}")
-    desc=title+'\n\nIndependent football documentary. All contextual footage and any original tactical animations are illustrative, not tournament match broadcasts. Watch and share your favorite moment in the comments.\n\nSources:\n'+'\n'.join(sources)+'\n\nFootage credits:\n'+'\n'.join(footage_credit_lines)+'\nPexels footage license: https://www.pexels.com/license/'+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
+    desc=title+'\n\nIndependent football documentary. Historical photographs are credited and animated; original fact graphics are labeled. No claim of original moving match footage. Watch and share your favorite moment in the comments.\n\nSources:\n'+'\n'.join(sources)+'\n\nFootage credits:\n'+'\n'.join(footage_credit_lines)+'\nPexels footage license: https://www.pexels.com/license/'+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
     if music_credit: desc+='\nMusic: '+music_credit['title']+' / '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']
     p.write(OUT/'music_credit.json',music_credit)
     if not smoke and len(desc.encode('utf-8'))>5000:raise RuntimeError('Credits exceed YouTube description limit')
@@ -394,12 +432,20 @@ async def produce(fmt,value,smoke=False):
     (OUT/'captions.ass').write_bytes(subs.read_bytes())
     p.write(OUT/'quality.json',result)
     p.ff('-ss','1','-i',output,'-frames:v','1','-q:v','2',OUT/'thumbnail.jpg')
+    if extended:
+        from PIL import Image,ImageDraw
+        sheet=Image.new('RGB',(960,8*156),(19,32,45));d=ImageDraw.Draw(sheet);t=0
+        for k,shot in enumerate(shots):
+            thumb=WORK/f'review_{k:02d}.jpg';p.ff('-ss',str(t+shot['frames']/FPS/2),'-i',output,'-frames:v','1','-vf','scale=240:135',thumb)
+            x=(k%4)*240;y=(k//4)*156;sheet.paste(Image.open(thumb),(x,y));d.text((x+4,y+136),f'{k+1:02d} / {shot["kind"]}',fill='white');t+=shot['frames']/FPS
+        sheet.save(OUT/'scene_review.jpg',quality=92)
     print(json.dumps(result),flush=True)
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--format',choices=['episode','short'],default='short');parser.add_argument('--topic',default='auto');parser.add_argument('--smoke',action='store_true');args=parser.parse_args()
     asyncio.run(produce(args.format,args.topic,args.smoke))
+
 
 
 

@@ -59,5 +59,20 @@ class SafetyTests(unittest.TestCase):
             self.assertTrue(all('fifa.com' in s for s in story['sources']))
             v.validate_visual_plan(story['scenes'])
 
+    def test_landscape_source_policy(self):
+        self.assertTrue(v.landscape_dimensions(1920,1080))
+        self.assertTrue(v.landscape_dimensions(1440,1080))
+        for w,h in ((1080,1920),(720,720),(640,360),(2560,720)):
+            self.assertFalse(v.landscape_dimensions(w,h))
+    def test_archive_plan_is_unique_and_has_no_stock(self):
+        plan=v.archive.PLAN
+        self.assertEqual(len(plan),16)
+        photos=[x[0] for scene in plan for x in scene if x]
+        self.assertEqual(len(photos),len(set(photos)))
+        self.assertGreaterEqual(len(photos),18)
+        for i,scene in enumerate(plan,1):
+            if None in scene:self.assertIn(i,v.archive.FACTS)
+
 if __name__=='__main__': unittest.main()
+
 
