@@ -13,22 +13,29 @@
   "previous_short_previews": [
     "16-stadiums",
     "39-days",
-    "16-stadiums-cinematic-v2"
+    "16-stadiums-cinematic-v2",
+    "1994-first-penalty-final"
   ],
   "note": "Previously produced ideas and videos are blocked even when a title changes; these records do not claim YouTube publication. The 48-team reference was manually supplied by the owner.",
   "previous_video_ids": [
+    "18235042",
     "2657257",
     "29547657",
+    "30147551",
     "30845035",
+    "31184781",
     "31472383",
     "31511489",
     "34686030",
     "34699783",
     "3507660",
     "3514371",
+    "38173682",
     "40981870",
+    "41142131",
     "8938604",
     "9502506",
+    "9502511",
     "9502550"
   ],
   "previous_video_hashes": [
@@ -36,17 +43,24 @@
     "1b7813c2267090cccc6c7f223f27aded46b7218305013fdea6c53b4e58ea64c1",
     "23a8f7dce091bc852c337b4578dcd749fd291ba62f91741fc5237fc6a2c0b4cf",
     "2d71813aca2151a590dcae0bbf8f97924ecae98eae0de31dc343a1d188ee0bd2",
+    "3482cbf66db952c88bc3ed9ce0dc5405a503866804611cec754baffb19ac3240",
     "3a95a89eaa36d09aa484823a60440be6b4c7c2aa71150def1a1e22e378e337a3",
     "3e63b91d056b8fe73e0a6ec36a9cd6c72ca5f1e2554fd2bd2db20e368afddd76",
     "4e2383ffbb100b6b366e24cf7628261c6dbe99cc24adc883207404534f784a38",
+    "52840a0a871ac90868c4e9a272f51967bbca803d99b2341a3f3eb14b769128bb",
     "56f3438037515dd2db93e21771fe1f9cf58847462791fd467cfeb9f9d9cfb07a",
     "a88ab4f7612c98911c912f49f9c07244619c5f87a0951b5e9f453841aebc39ae",
     "bc34f1a889b469b1e795cc45892c0034842ea2a24098db09f2a247709b9a07ea",
+    "bd73857a1ea13e3626f862e463cc1ddeb62e51114bfdf0d00b2df9437b1347b9",
     "c7f98f16a9ce38fc891cad2226a1372aa47754b8207a8174bbf5d1f6c936a603",
+    "d2fd08fa86085012156cd284b1a237dff1b75fe357a1478c84bfced6e6204a87",
     "dd7e2e3c86b4bc84be54d92d9c7d3984158dd01740282342863de9945a339de9",
-    "e15238f36aa0c83cf44cbad73d84fc933ef2912be5dbd28cb37be32713aae097"
+    "e14cb84d16435e078c5dcd698cc8cc86b08f66a99f9d21f6c749d042bf299942",
+    "e15238f36aa0c83cf44cbad73d84fc933ef2912be5dbd28cb37be32713aae097",
+    "ff2f4f65cb4eeaa12281059642c61c6cbec5a1e441fe17470437d9d5b3581998"
   ],
   "previous_short_ideas": [
+    "1994-final-penalty-shootout",
     "2026-expanded-format",
     "2026-host-stadium-count",
     "2026-schedule-match-count"
