@@ -1,6 +1,36 @@
 {
   "match": [
     [
+      31075063,
+      25,
+      "exciting-soccer-match-in-packed-stadium"
+    ],
+    [
+      31102185,
+      30,
+      "young-adults-playing-soccer-on-grassy-field"
+    ],
+    [
+      35002198,
+      25,
+      "vibrant-live-soccer-game-with-enthusiastic-crowd"
+    ],
+    [
+      28870858,
+      25,
+      "aerial-view-of-soccer-match-on-field"
+    ],
+    [
+      35898933,
+      25,
+      "exciting-soccer-match-in-packed-stadium"
+    ],
+    [
+      34452590,
+      25,
+      "vibrant-soccer-game-at-modern-stadium"
+    ],
+    [
       3514371,
       25,
       "a-game-of-soccer-being-played-in-a-soccer-field"
@@ -44,14 +74,29 @@
       9431548,
       30,
       "people-playing-on-the-field"
-    ],
-    [
-      31102185,
-      30,
-      "young-adults-playing-soccer-on-grassy-field"
     ]
   ],
   "kick": [
+    [
+      15448993,
+      25,
+      "football-players-kicking-the-ball-during-a-match"
+    ],
+    [
+      6078256,
+      25,
+      "football-player-placing-ball-for-corner-kick"
+    ],
+    [
+      3192198,
+      25,
+      "a-person-kicking-a-soccer-ball"
+    ],
+    [
+      6078257,
+      25,
+      "a-player-kicking-a-soccer-ball"
+    ],
     [
       12233027,
       25,
@@ -95,6 +140,51 @@
   ],
   "goal": [
     [
+      9517746,
+      25,
+      "two-people-playing-soccer-on-a-field"
+    ],
+    [
+      6084025,
+      25,
+      "football-player-scoring-a-goal"
+    ],
+    [
+      15436954,
+      25,
+      "a-soccer-player-practising-penalty-kicks"
+    ],
+    [
+      32548468,
+      25,
+      "exciting-soccer-match-with-penalty-goal"
+    ],
+    [
+      6077715,
+      25,
+      "soccer-players-kicking-ball-into-the-soccer-goal"
+    ],
+    [
+      11710901,
+      25,
+      "shooting-penalty-in-football"
+    ],
+    [
+      6077727,
+      25,
+      "football-player-kicking-penalty-in-indoor-sports-field"
+    ],
+    [
+      31326302,
+      25,
+      "exciting-soccer-celebration-near-the-corner-flag"
+    ],
+    [
+      36509535,
+      25,
+      "dynamic-indoor-soccer-match-with-goal-celebration"
+    ],
+    [
       9502511,
       25,
       "person-kicking-the-soccer-ball"
@@ -127,21 +217,6 @@
   ],
   "training": [
     [
-      6078275,
-      25,
-      "football-players-training-on-the-field"
-    ],
-    [
-      6685091,
-      25,
-      "person-playing-soccer"
-    ],
-    [
-      7187057,
-      25,
-      "man-playing-with-a-soccer-ball"
-    ],
-    [
       15449021,
       25,
       "football-players-running-during-a-match"
@@ -152,12 +227,72 @@
       "aerial-view-of-soccer-practice-on-green-field"
     ],
     [
+      6078275,
+      25,
+      "football-players-training-on-the-field"
+    ],
+    [
+      7187049,
+      25,
+      "man-training-soccer-on-a-soccer-field"
+    ],
+    [
       6084027,
       25,
       "soccer-players-training"
+    ],
+    [
+      8940718,
+      25,
+      "aerial-view-of-a-young-soccer-team-training"
+    ],
+    [
+      7187057,
+      25,
+      "man-playing-with-a-soccer-ball"
+    ],
+    [
+      6077703,
+      25,
+      "soccer-players-training"
+    ],
+    [
+      6685091,
+      25,
+      "person-playing-soccer"
     ]
   ],
   "crowd": [
+    [
+      37636010,
+      25,
+      "vibrant-soccer-stadium-crowd-cheering"
+    ],
+    [
+      34452595,
+      25,
+      "vibrant-soccer-stadium-with-cheerful-crowd"
+    ],
+    [
+      37305130,
+      25,
+      "vibrant-soccer-crowd-at-stadium"
+    ],
+    [
+      35147214,
+      25,
+      "vibrant-football-crowd-cheering-with-flags"
+    ],
+    [
+      34748515,
+      25,
+      "energetic-football-crowd-at-a-night-stadium"
+    ],
+    [
+      31343045,
+      25,
+      "vibrant-soccer-stadium-crowd-cheering"
+    ],
     [
       40059252,
       25,
@@ -201,11 +336,6 @@
   ],
   "team": [
     [
-      5449936,
-      25,
-      "a-soccer-team-huddling-while-on-the-field"
-    ],
-    [
       8938117,
       25,
       "a-football-team-huddling-up"
@@ -216,14 +346,29 @@
       "a-team-huddle"
     ],
     [
+      6078643,
+      25,
+      "football-players-posing-looking-at-camera"
+    ],
+    [
+      5449936,
+      25,
+      "a-soccer-team-huddling-while-on-the-field"
+    ],
+    [
       6217109,
       25,
       "athletes-huddling"
     ],
     [
-      6078643,
+      6077724,
       25,
-      "football-players-posing-looking-at-camera"
+      "football-players-hugging-each-other"
+    ],
+    [
+      6077703,
+      25,
+      "soccer-players-training"
     ]
   ],
   "dog": [
@@ -324,14 +469,14 @@
   ],
   "skill": [
     [
-      18235042,
+      31102185,
       25,
-      "a-soccer-player-is-kicking-the-ball-on-the-field"
+      "young-adults-playing-soccer-on-grassy-field"
     ],
     [
-      5449926,
+      6084027,
       25,
-      "man-holding-football-coming-closer-to-the-camera"
+      "soccer-players-training"
     ],
     [
       6685089,
@@ -339,9 +484,9 @@
       "man-doing-tricks-with-a-soccer-ball"
     ],
     [
-      31102185,
+      5449926,
       25,
-      "young-adults-playing-soccer-on-grassy-field"
+      "man-holding-football-coming-closer-to-the-camera"
     ],
     [
       7187057,
@@ -349,21 +494,26 @@
       "man-playing-with-a-soccer-ball"
     ],
     [
-      6084027,
+      18235042,
       25,
-      "soccer-players-training"
+      "a-soccer-player-is-kicking-the-ball-on-the-field"
     ]
   ],
   "fans": [
+    [
+      6104265,
+      25,
+      "sports-fans-watching-game-on-tv"
+    ],
     [
       6104254,
       25,
       "sports-fans-watching-game-on-tv"
     ],
     [
-      6104265,
+      29819570,
       25,
-      "sports-fans-watching-game-on-tv"
+      "vibrant-soccer-fans-celebrating-match"
     ],
     [
       6104300,
@@ -392,6 +542,11 @@
     ]
   ],
   "stadium": [
+    [
+      27742408,
+      25,
+      "soccer-stadium-monterrey"
+    ],
     [
       31472382,
       24,

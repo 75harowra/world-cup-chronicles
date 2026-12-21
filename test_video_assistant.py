@@ -45,6 +45,14 @@ class SafetyTests(unittest.TestCase):
                 pace,frames=v.p.speech_timing([(None,[],seconds/count-.85)]*count)
                 self.assertEqual(sum(frames),seconds*30)
                 self.assertTrue(.8<=pace<=1.22)
+    def test_minimum_source_duration(self):
+        self.assertAlmostEqual(v.minimum_source_seconds(10),8.35)
+        self.assertGreater(v.minimum_source_seconds(10),8)
+        self.assertLess(v.minimum_source_seconds(10),10)
+    def test_verified_pool_roles(self):
+        pool=v.p.read('assistant_assets.json')
+        self.assertTrue({3192198,6078256,6078257}.issubset({row[0] for row in pool['kick']}))
+        self.assertTrue({6084025,6077727,15436954}.issubset({row[0] for row in pool['goal']}))
     def test_all_new_shorts_have_sources_and_roles(self):
         for story in v.SHORTS.values():
             self.assertEqual(len(story['scenes']),3)
@@ -52,3 +60,4 @@ class SafetyTests(unittest.TestCase):
             v.validate_visual_plan(story['scenes'])
 
 if __name__=='__main__': unittest.main()
+

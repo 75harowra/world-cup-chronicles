@@ -87,6 +87,9 @@ ROLE_SEARCH={
     'ball':('soccer ball close up','ball'),'skill':('soccer dribbling ball','dribbling')
 }
 
+def minimum_source_seconds(need):
+    return need * .82 + .15
+
 def search_stock(role,need,used,hashes):
     key=os.environ.get('PEXELS_API_KEY','').strip()
     if not key:return None
@@ -105,7 +108,7 @@ def search_stock(role,need,used,hashes):
             ident=str(item.get('id',''));url=item.get('url','');slug=urllib.parse.urlsplit(url).path.replace('-',' ')
             if not ident.isdigit() or ident in used or urllib.parse.urlsplit(url).hostname not in {'www.pexels.com','pexels.com'}:continue
             if anchor not in slug.casefold() or not any(x in slug.casefold() for x in ('soccer','football')):continue
-            if item.get('duration',0)<need+.15:continue
+            if item.get('duration',0)<minimum_source_seconds(need):continue
             files=sorted(item.get('video_files',[]),key=lambda f:abs((f.get('width') or 0)*(f.get('height') or 0)-1920*1080))
             for f in files:
                 link=f.get('link','')
@@ -114,7 +117,7 @@ def search_stock(role,need,used,hashes):
                 try:
                     stock.download(link,target,limit=110*1024*1024)
                     digest=hashlib.sha256(target.read_bytes()).hexdigest()
-                    if digest in hashes or p.duration(target)<need+.15 or not has_motion(target,need):continue
+                    if digest in hashes or p.duration(target)<minimum_source_seconds(need) or not has_motion(target,min(need,p.duration(target)-.15)):continue
                     used.add(ident);hashes.add(digest)
                     return target,{'file':ident,'author':item.get('user',{}).get('name','Pexels contributor'),'license':'Pexels License','license_url':'https://www.pexels.com/license/','page':url,'sha256':digest,'category':role,'note':'Illustrative footage; review before upload.'}
                 except Exception:continue
@@ -127,7 +130,7 @@ def find_context(scene,min_seconds,used,hashes):
     import assistant_stadium_short as stock
     previous={'31472382','8939228','40059252','32175871'}  # actual clips in previous stadium preview
     pools=p.read('assistant_assets.json')
-    related={'crowd':['fans'],'fans':['crowd'],'match':['training'],'training':['match'],'goal':['kick'],'kick':['goal'],'stadium':['crowd'],'team':['training'],'ball':['skill'],'skill':['ball']}
+    related={'crowd':['fans'],'fans':['crowd'],'match':['training'],'training':['match'],'goal':['kick','match'],'kick':['goal','match','skill'],'stadium':['crowd','match'],'team':['training','match'],'ball':['skill','kick'],'skill':['ball','training','kick']}
     candidates=[(c,x) for c in [cat]+related.get(cat,[]) for x in pools.get(c,[])]
     for actual,(ident,fps,slug) in candidates:
         name=str(ident)
@@ -138,13 +141,15 @@ def find_context(scene,min_seconds,used,hashes):
         urls.insert(0,f'https://www.pexels.com/download/video/{ident}/')
         for url in urls:
             try:
-                stock.download(url,target,limit=110*1024*1024)
+                if not target.is_file() or target.stat().st_size==0:stock.download(url,target,limit=110*1024*1024)
                 stream=next(x for x in p.probe(target)['streams'] if x['codec_type']=='video')
                 sha=hashlib.sha256(target.read_bytes()).hexdigest()
-                if min(stream['width'],stream['height'])<680 or p.duration(target)<min_seconds+.15 or sha in hashes or not has_motion(target,min_seconds):continue
+                if min(stream['width'],stream['height'])<680 or p.duration(target)<minimum_source_seconds(min_seconds) or sha in hashes or not has_motion(target,min(min_seconds,p.duration(target)-.15)):break
                 used.add(name);hashes.add(sha)
                 return target,{'file':name,'author':'Pexels contributor (see source page)','license':'Pexels License','license_url':'https://www.pexels.com/license/','page':f'https://www.pexels.com/video/{slug}-{ident}/','sha256':sha,'category':actual,'requested_category':cat,'note':'Illustrative modern football footage, not archival tournament footage.'}
-            except Exception as e: print('Context candidate rejected:',name,type(e).__name__,flush=True)
+            except Exception as e:
+                target.unlink(missing_ok=True)
+                print('Context candidate rejected:',name,type(e).__name__,flush=True)
     found=search_stock(cat,min_seconds,used|previous,hashes)
     if found:
         used.add(found[1]['file']);return found
@@ -242,6 +247,11 @@ def caption_file(caps,headings,portrait,context):
 def clip_video(source,target,frames,w,h):
     # Portrait uses a full-screen centered crop; landscape preserves the full archival composition.
     vf=(f'scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h},setsar=1,fps={FPS}' if h>w else f'scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x10141b,setsar=1,fps={FPS}')
+    source_duration=p.duration(source);need=frames/FPS
+    speed=min(1.0,(source_duration-.10)/need)
+    if speed<.82:raise RuntimeError('Source too short; no loop or freeze allowed')
+    if speed<1:
+        vf=f'setpts=PTS/{speed:.8f},'+vf
     p.ff('-i',source,'-vf',vf, '-frames:v',frames,'-an','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p',target)
     if abs(p.duration(target)-frames/FPS)>.12:raise RuntimeError('Incomplete moving clip')
 
@@ -308,7 +318,7 @@ async def produce(fmt,value,smoke=False):
         except Exception as e: print('Licensed music not available; voice-only preview:',type(e).__name__)
     visual_filter=(f'drawbox=x=0:y=1100:w=iw:h=365:color=black@0.60:t=fill,drawbox=x=465:y=1140:w=80:h=5:color=0xF5CB46:t=fill,' if portrait else '')+f'ass={subs}'
     p.ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix,'-filter_complex_threads','2','-filter_complex',f'[0:v]{visual_filter}[v];'+audio_filter,'-map','[v]','-map','[a]','-t',seconds,'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output)
-    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
+    result=verify(output,w,h,seconds);result.update({'production_version':'manual-studio-v3.1','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'no_publish':True,'idea':idea_id(key) if portrait else 'episode-'+key,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
     footage_credit_lines=[]
     for credit in credits:
         if credit.get('license')=='Pexels License':
@@ -330,5 +340,6 @@ async def produce(fmt,value,smoke=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--format',choices=['episode','short'],default='short');parser.add_argument('--topic',default='auto');parser.add_argument('--smoke',action='store_true');args=parser.parse_args()
     asyncio.run(produce(args.format,args.topic,args.smoke))
+
 
 
