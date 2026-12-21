@@ -20,9 +20,9 @@ SHORTS={
   'title':'39 Days of Football | World Cup 2026 #Shorts',
   'sources':['https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/fifa-world-cup-26-match-schedule-revealed'],
   'scenes':[
-   {'heading':'39 DAYS','narration':'Thirty-nine calendar days. The 2026 World Cup began on June eleventh at Mexico City’s iconic stadium.','queries':['Estadio Azteca video','Azteca stadium video'],'anchors':['azteca']},
-   {'heading':'104 MATCHES','narration':'One hundred and four matches stretched across North America. Toronto was one of the cities hosting football’s biggest tournament.','queries':['BMO Field video','Toronto BMO stadium video'],'anchors':['bmo field']},
-   {'heading':'JULY 19','narration':'The final arrived on July nineteenth in New Jersey. Which World Cup venue would you love to visit? Tell us below.','queries':['MetLife Stadium video','Meadowlands MetLife stadium video'],'anchors':['metlife']}
+   {'heading':'39 DAYS','narration':'Thirty-nine calendar days. The twenty twenty-six World Cup opened on June eleventh and brought football fans together across North America.','context_category':'crowd','queries':['Estadio Azteca video','Azteca stadium video'],'anchors':['azteca']},
+   {'heading':'104 MATCHES','narration':'One hundred and four matches. An expanded schedule brought more football action, more teams, and more chances to cheer.','context_category':'match','queries':['BMO Field video','Toronto BMO stadium video'],'anchors':['bmo field']},
+   {'heading':'JULY 19','narration':'The final arrived on July nineteenth. Nearly six weeks of football came to a close. What was your favorite World Cup moment?','context_category':'goal','queries':['MetLife Stadium video','Meadowlands MetLife stadium video'],'anchors':['metlife']}
   ]
  }
 }
@@ -99,6 +99,29 @@ def episode_scenes(episode):
     return scenes,sources
 
 
+def find_context(scene,min_seconds,used,hashes):
+    cat=scene.get('context_category')
+    if not cat: raise RuntimeError('No approved context category')
+    # Use the existing assistant's curated pool, excluding IDs from its previous stadium short.
+    import assistant_stadium_short as stock
+    previous={str(x[0]) for pool in stock.POOLS.values() for x in pool}
+    for ident,fps,slug in p.read('assistant_assets.json').get(cat,[]):
+        name=str(ident)
+        if name in used or name in previous:continue
+        target=WORK/f'pexels_{ident}.mp4'
+        for rate in dict.fromkeys([fps,25,24,30,60]):
+            url=f'https://videos.pexels.com/video-files/{ident}/{ident}-hd_1280_720_{rate}fps.mp4'
+            try:
+                stock.download(url,target,limit=110*1024*1024)
+                stream=next(x for x in p.probe(target)['streams'] if x['codec_type']=='video')
+                sha=hashlib.sha256(target.read_bytes()).hexdigest()
+                if min(stream['width'],stream['height'])<680 or p.duration(target)<min_seconds+.15 or sha in hashes:continue
+                used.add(name);hashes.add(sha)
+                return target,{'file':name,'author':'Pexels contributor (see source page)','license':'Pexels License','license_url':'https://www.pexels.com/license/','page':f'https://www.pexels.com/video/{slug}-{ident}/','sha256':sha,'note':'Illustrative modern football footage, not the actual 2026 event.'}
+            except Exception as e: print('Context candidate rejected:',name,type(e).__name__,flush=True)
+    raise RuntimeError('No approved moving context video for '+scene['heading'])
+
+
 def find_video(scene, year, min_seconds, used, hashes):
     """Strict filename relevance is a prefilter, not proof; review real footage before publishing."""
     for query in scene['queries']:
@@ -130,6 +153,7 @@ def find_video(scene, year, min_seconds, used, hashes):
                 used.add(title);hashes.add(digest)
                 return path,{'file':title,'author':author,'license':lic[0],'license_url':lic[1],'page':info['descriptionurl'],'sha256':digest,'note':'Licensed moving context/archival footage; trimmed, muted, reframed. Verify depicted date and event before publication.'}
             except Exception as e: print('Rejected video:',title,type(e).__name__,flush=True)
+    if scene.get('context_category'): return find_context(scene,min_seconds,used,hashes)
     raise RuntimeError('No suitable licensed moving footage for scene '+scene['heading']+'; no still image fallback')
 
 
@@ -145,7 +169,7 @@ def caption_file(caps,headings,portrait,context):
         s=str(s).replace('\\','').replace('{','').replace('}','').replace('\n',' ')
         return f'Dialogue: 0,{ass_stamp(a)},{ass_stamp(b)},{sty},,0,0,0,,{s}'
     lines=[line(a,b,'Default',s) for a,b,s in caps]+[line(a,b,'Hook',s) for a,b,s in headings]
-    if context:lines.append(line(0,30,'Context','CONTEXT FOOTAGE — NOT MATCH BROADCAST'))
+    if context:lines.append(line(0,30,'Context','ILLUSTRATIVE FOOTAGE'))
     path=WORK/'captions.ass';path.write_text(style+'\n'.join(lines)+'\n');return path
 
 
@@ -213,7 +237,7 @@ async def produce(fmt,value,smoke=False):
             audio_filter=f'[1:a]highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=7,aresample=48000[vocal];[2:a]loudnorm=I=-31:TP=-3:LRA=11,aresample=48000,atrim=duration={seconds},afade=t=out:st={seconds-2}:d=2[music];[vocal][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.84[a]'
         except Exception as e: print('Licensed music not available; voice-only preview:',type(e).__name__)
     p.ff('-i',WORK/'picture.mp4','-i',WORK/'voice.wav',*mix,'-filter_complex_threads','2','-filter_complex',f'[0:v]ass={subs}[v];'+audio_filter,'-map','[v]','-map','[a]','-t',seconds,'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',output)
-    result=verify(output,w,h,seconds);result.update({'production_version':'video-only-v1','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':not smoke,'editorial_review_required':True,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
+    result=verify(output,w,h,seconds);result.update({'production_version':'video-only-v1','format':fmt,'id':key,'video_ratio':1.0,'unique_clips':len(shots),'test_fixture':smoke,'quality_gate_passed':False,'technical_gate_passed':True,'editorial_review_required':True,'sha256':hashlib.sha256(output.read_bytes()).hexdigest()})
     desc='Independent football documentary. '+('Licensed football context footage, not tournament match broadcasts.' if portrait else 'Licensed archive video; verify every depicted event before posting.')+'\n\nSources:\n'+'\n'.join(sources)+'\n\nCredits:\n'+'\n'.join(f"{c.get('file')} | {c.get('author','')} | {c.get('license','')} {c.get('license_url','')} | {c.get('page','')}" for c in credits)+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
     if music_credit: desc+='\nMusic: '+music_credit['title']+' / '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']
     p.write(OUT/'music_credit.json',music_credit)
