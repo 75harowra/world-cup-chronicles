@@ -70,8 +70,8 @@ def match_title(title, anchors, year=None):
 
 
 def episode_scenes(episode):
-    if str(episode['year'])=='1970':
-        brief=p.read('episode_1970_video.json')
+    if str(episode['year']) in ('1970','1974'):
+        brief=p.read(f"episode_{episode['year']}_video.json")
         scenes,sources=brief['scenes'],brief['sources']
         p.validate_script(scenes)
     else:
@@ -275,7 +275,9 @@ async def produce(fmt,value,smoke=False):
     else:
         ep=select_episode(value);key=str(ep['year']);title=f"World Cup Chronicles EP{ep['number']:02d} | {key}: {ep['angle']}";year=ep['year']
         if smoke:scenes=[{'heading':f'TEST SCENE {i+1}','narration':'Test audio only.'} for i in range(12)];sources=[]
-        else:scenes,sources=episode_scenes(ep)
+        else:
+            scenes,sources=episode_scenes(ep)
+            if key=='1974':title=p.read('episode_1974_video.json')['title']
     p.write(OUT/'script.json',{'format':fmt,'id':key,'scenes':scenes,'sources':sources,'test_fixture':smoke})
     # Generate audio first: scene duration follows narration, not arbitrary picture timing.
     speech=[]
