@@ -123,7 +123,7 @@ def find_context(scene,min_seconds,used,hashes):
     candidates=[x for c in [cat]+related.get(cat,[]) for x in pools[c]]
     for ident,fps,slug in candidates:
         name=str(ident)
-        if name in used or name in previous:continue
+        if name in used or name in previous or (cat=='stadium' and name=='8938604'):continue  # field-only framing is not a stadium establishing shot
         target=WORK/f'pexels_{ident}.mp4'
         rates=list(dict.fromkeys([fps,25,30,24,60]))
         urls=[f'https://videos.pexels.com/video-files/{ident}/{ident}-hd_{width}_{height}_{rate}fps.mp4' for width,height in [(1280,720),(1920,1080)] for rate in rates]
