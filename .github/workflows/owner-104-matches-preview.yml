@@ -1,0 +1,93 @@
+name: World Cup Chronicles - 104 matches owner script preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/owner-104-matches-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: world-cup-chronicles-production
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install video tools
+        run: |
+          python -m pip install -r requirements.txt requests faster-whisper
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Validate code and duplicate prevention
+        run: |
+          python -m py_compile production.py video_assistant.py verify_video_assistant.py
+          python -m unittest test_video_assistant.py
+      - name: Load owner's revised short script
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('editorial_catalog.json')
+          d=json.loads(p.read_text())
+          d['shorts']['2026-match-count-owner-20261222']=json.loads("{\"title\":\"104 Matches?! The Biggest World Cup Ever #Shorts\",\"idea\":\"2026-match-count-owner-script-revision-20261222\",\"sources\":[\"https://inside.fifa.com/organisation/media-releases/world-cup-2026-numbers-unprecedented-operation-behind-biggest-sporting-event-history\",\"https://inside.fifa.com/organisation/president/news/gianni-infantino-world-cup-2026-reaction-records\",\"https://resources.qa.fifa.com/tournament-organisation/world-cup-2022-in-numbers/fifa-world-cup-qatar-2022-at-a-glance\"],\"scenes\":[{\"heading\":\"104 MATCHES?!\",\"accent\":\"THE BIGGEST WORLD CUP EVER\",\"narration\":\"One hundred and four matches?! The twenty twenty-six World Cup was the biggest ever. Qatar twenty twenty-two had only sixty-four matches.\",\"visual_categories\":[\"stadium\",\"match\"]},{\"heading\":\"64 → 104\",\"accent\":\"48 TEAMS • 39 DAYS\",\"narration\":\"But with forty-eight teams, twenty twenty-six jumped to one hundred and four matches in just thirty-nine days.\",\"visual_categories\":[\"team\",\"crowd\"]},{\"heading\":\"+40 MATCHES\",\"accent\":\"FINAL • JULY 19\",\"narration\":\"That was forty extra matches, and the final was on July nineteenth. Could your team survive this marathon? Subscribe for more twenty twenty-six World Cup facts.\",\"visual_categories\":[\"match\",\"fans\"]}]}")
+          p.write_text(json.dumps(d,indent=2))
+          PY
+      - name: Prepare licensed moving-video package
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          FORMAT: short
+          TOPIC: 2026-match-count-owner-20261222
+        run: python video_assistant.py --format "$FORMAT" --topic "$TOPIC"
+      - name: Verify actual narration
+        run: python verify_video_assistant.py
+      - name: Record verified production (never claim publication)
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          q=json.loads(Path('output/quality.json').read_text())
+          assert q['quality_gate_passed'] and not q['test_fixture'] and q['no_publish']
+          p=Path('production_history.json')
+          d=json.loads(p.read_text())
+          key='previous_short_previews' if q['format']=='short' else 'previous_episode_previews'
+          if q['id'] not in d[key]: d[key].append(q['id'])
+          if q.get('revision'):
+              d['previous_episode_revisions']=sorted(set(d.get('previous_episode_revisions',[]))|{q['revision']})
+          if q['format']=='short':
+              d['previous_short_ideas']=sorted(set(d.get('previous_short_ideas',[]))|{q['idea']})
+          credits=json.loads(Path('output/credits.json').read_text())
+          for field,source in [('previous_video_ids','file'),('previous_video_hashes','sha256')]:
+              d[field]=sorted(set(d.get(field,[]))|{c[source] for c in credits if c.get(source)})
+          p.write_text(json.dumps(d,indent=2)+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add production_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record verified manual video package'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Download video, title, description and thumbnail
+        uses: actions/upload-artifact@v4
+        with:
+          name: World-Cup-Ready-for-Manual-Upload-${{ github.run_id }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save diagnostic evidence without a publishable video
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: World-Cup-Diagnostics
+          path: output/*.json
+          if-no-files-found: ignore
+          retention-days: 7
