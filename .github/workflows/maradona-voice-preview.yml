@@ -1,0 +1,86 @@
+name: Maradona - isolated narration preview
+on:
+  push:
+    branches: [maradona-voice-preview-20261222]
+    paths: ['.github/workflows/maradona-voice-preview.yml']
+permissions:
+  contents: read
+jobs:
+  narration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install free voice and audio tools
+        run: |
+          python -m pip install 'edge-tts>=7.2,<8'
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Prepare original narration and English captions only
+        env:
+          NARRATION: >-
+            [[25,"Four World Cups. Twenty-one matches. Eight goals. One unforgettable trophy. Diego Maradona experienced the World Cup at its most beautiful and its most brutal. But it was in Mexico, in nineteen eighty-six, that he created a performance football would never forget. This is the story behind the number ten."],[40,"Spain, nineteen eighty-two. At twenty-one, Maradona arrived at his first World Cup with enormous expectations. Argentina were the defending champions. He scored twice against Hungary, showing glimpses of the extraordinary player he was becoming. But the tournament ended in disappointment. Italy and Brazil defeated Argentina in the second group phase, and Maradona was sent off against Brazil. His first World Cup was over. Talent alone had not been enough. Four years later, he would return with a very different role: captain."],[36,"Mexico, nineteen eighty-six. Under coach Carlos Bilardo, Argentina built a team around Maradona's creativity, but he was surrounded by players who fought for every ball. Against Italy in the group stage, he produced a brilliant equalizer. Argentina advanced and defeated Uruguay in the round of sixteen. Then came a quarter-final against England at the Azteca Stadium. What happened next would be remembered for generations. Two goals, in the same match, told completely different stories."],[55,"The first goal was one of football's greatest controversies. Maradona jumped for the ball alongside goalkeeper Peter Shilton and used his hand to send it into the net. The officials allowed the goal to stand. It became known as the Hand of God. Just minutes later, Maradona received the ball in his own half. He turned away from his opponents and accelerated. One defender after another failed to stop him. He moved past the goalkeeper and finished into the net. No trick this time. Just balance, control, speed and imagination. It was later voted the Goal of the Century by fans. Argentina defeated England two to one. In one extraordinary match, the controversial and the magnificent had become inseparable."],[50,"Argentina were now one match away from the final. Against Belgium, Maradona scored both goals in a two-nil victory. His dribbling and ability to change direction made seemingly impossible openings appear. In the final, Argentina faced West Germany. They led two-nil, but the Germans fought back to equalize. Then Maradona supplied the decisive pass that sent Jorge Burruchaga through to score the winner. Argentina won three to two. Their captain finally lifted the trophy. He finished the tournament with five goals and five assists, and received the Golden Ball as its best player. He did not win the World Cup alone. But few players have ever shaped a tournament so completely."],[45,"Italy, nineteen ninety. Four years after the triumph, Maradona returned to defend the title. Argentina lost their opening match against Cameroon and struggled through the group stage. In the knockout round against Brazil, Maradona created the chance that Claudio Caniggia finished for the winning goal. Against host nation Italy, Argentina survived a tense penalty shootout and reached another final. Once again, the opponent was West Germany. This time, a late penalty decided the match in Germany's favor. Maradona left the pitch in tears. The dream of consecutive titles had ended. Yet Argentina had reached two World Cup finals in a row."],[33,"The United States, nineteen ninety-four. Maradona was back for one final World Cup. He scored a spectacular goal against Greece and celebrated with an unforgettable burst of emotion. But after Argentina's next match, he was removed from the tournament following a positive drug test. He would never play in another World Cup. Argentina were eliminated in the round of sixteen. His final tournament was a painful ending to an extraordinary international journey."],[16,"Maradona's World Cup record remains remarkable: four tournaments, twenty-one appearances, eight goals, and the trophy in nineteen eighty-six. His story was never perfect. It was unforgettable. Which Maradona moment will you always remember?"]]
+        run: |
+          python - <<'PY'
+          import asyncio, json, os, re, subprocess, pathlib
+          import edge_tts
+          SECTIONS=json.loads(os.environ["NARRATION"])
+          OUT=pathlib.Path("out"); OUT.mkdir(exist_ok=True)
+          WORK=pathlib.Path("voice-work"); WORK.mkdir(exist_ok=True)
+          def cmd(*args): subprocess.run(args,check=True)
+          def duration(path): return float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(path)]))
+          def stamp(s):
+              m=round(s*1000); return f"{m//3600000:02}:{m//60000%60:02}:{m//1000%60:02},{m%1000:03}"
+          async def run():
+              offset=0; captions=[]; wavs=[]
+              for i,(target,script) in enumerate(SECTIONS):
+                  p=WORK/f"{i:02}.mp3"; words=[]
+                  for attempt in range(3):
+                      try:
+                          words=[]
+                          communicate=edge_tts.Communicate(script,"en-US-GuyNeural",rate="-4%",pitch="-5Hz",boundary="WordBoundary")
+                          with p.open("wb") as file:
+                              async for chunk in communicate.stream():
+                                  if chunk["type"]=="audio": file.write(chunk["data"])
+                                  elif chunk["type"]=="WordBoundary": words.append(chunk)
+                          if p.stat().st_size>10000 and words: break
+                          raise RuntimeError("no word boundaries or insufficient audio")
+                      except Exception:
+                          if attempt==2: raise
+                          await asyncio.sleep(2**attempt)
+                  rawdur=duration(p); speed=rawdur/max(1,target-1.0)
+                  if not 0.70<speed<1.38: raise ValueError(f"{i}: voice timing off: {speed}")
+                  wav=WORK/f"{i:02}.wav"
+                  cmd("ffmpeg","-v","error","-y","-i",str(p),"-af",f"atempo={speed:.6f},highpass=f=65,lowpass=f=11000,acompressor=threshold=-20dB:ratio=2:attack=10:release=100,apad","-t",str(target),"-ar","48000","-ac","1","-c:a","pcm_s16le",str(wav))
+                  wavs.append(wav)
+                  group=[]
+                  for w in words:
+                      group.append(w)
+                      phrase=" ".join(x["text"] for x in group)
+                      if len(group)>=8 or len(phrase)>=48 or (w["text"][-1:] in ".?!" and len(group)>=3):
+                          start=offset+group[0]["offset"]/1e7/speed
+                          end=offset+(group[-1]["offset"]+group[-1]["duration"])/1e7/speed
+                          captions.append((start,min(offset+target-0.1,end+0.12),phrase)); group=[]
+                  if group:
+                      captions.append((offset+group[0]["offset"]/1e7/speed,min(offset+target-0.1,offset+(group[-1]["offset"]+group[-1]["duration"])/1e7/speed+0.12)," ".join(w["text"] for w in group)))
+                  offset+=target
+                  print("SECTION",i,"TARGET",target,"SPEECH",rawdur,"WORDS",len(words),flush=True)
+              (WORK/"concat.txt").write_text("".join("file '"+x.name+"'\n" for x in wavs))
+              cmd("ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",str(WORK/"concat.txt"),"-t","300","-af","loudnorm=I=-16:LRA=7:TP=-1.5","-ar","48000","-ac","1","-c:a","libmp3lame","-b:a","192k",str(OUT/"Maradona_English_Narration.mp3"))
+              with (OUT/"Maradona_Captions.srt").open("w") as f:
+                  for i,(a,b,t) in enumerate(captions):
+                      if i+1<len(captions): b=min(b,captions[i+1][0]-0.03)
+                      if b<=a: b=a+.1
+                      f.write(f"{i+1}\n{stamp(a)} --> {stamp(b)}\n{t}\n\n")
+              (OUT/"Maradona_Captions.json").write_text(json.dumps(captions))
+              (OUT/"Maradona_Script.txt").write_text("\n\n".join(s for _,s in SECTIONS))
+              print("Audio duration",duration(OUT/"Maradona_English_Narration.mp3"))
+          asyncio.run(run())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Maradona-Voice-and-Captions
+          path: out/
+          if-no-files-found: error
+          retention-days: 2
