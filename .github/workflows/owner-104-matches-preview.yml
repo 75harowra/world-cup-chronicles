@@ -52,6 +52,13 @@ jobs:
         run: python video_assistant.py --format "$FORMAT" --topic "$TOPIC"
       - name: Verify actual narration
         run: python verify_video_assistant.py
+      - name: Download video, title, description and thumbnail
+        uses: actions/upload-artifact@v4
+        with:
+          name: World-Cup-Ready-for-Manual-Upload-${{ github.run_id }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
       - name: Record verified production (never claim publication)
         run: |
           python - <<'PY'
@@ -72,6 +79,7 @@ jobs:
               d[field]=sorted(set(d.get(field,[]))|{c[source] for c in credits if c.get(source)})
           p.write_text(json.dumps(d,indent=2)+'\n')
           PY
+          git restore -- editorial_catalog.json video_assistant.py
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add production_history.json
@@ -80,13 +88,6 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
-      - name: Download video, title, description and thumbnail
-        uses: actions/upload-artifact@v4
-        with:
-          name: World-Cup-Ready-for-Manual-Upload-${{ github.run_id }}
-          path: output/
-          if-no-files-found: error
-          retention-days: 30
       - name: Save diagnostic evidence without a publishable video
         if: failure()
         uses: actions/upload-artifact@v4
