@@ -125,9 +125,97 @@ def search_stock(role,need,used,hashes):
                 except Exception:continue
     return None
 
+# Pixabay is a second, independent source for licensed moving football context.
+PIXABAY_ROLE_QUERIES={
+    'match':('soccer match','football players'),
+    'skill':('soccer dribbling','soccer ball skills'),
+    'kick':('soccer penalty kick','football kicking ball'),
+    'goal':('soccer goal goalkeeper','football goal net'),
+    'crowd':('soccer stadium crowd','football fans'),
+    'fans':('soccer fans cheering','football supporters'),
+    'training':('soccer training','football practice'),
+    'stadium':('football stadium','soccer stadium aerial'),
+    'team':('soccer team','football team training'),
+    'ball':('soccer ball','football ball closeup'),
+}
+PIXABAY_ROLE_TAGS={
+    'match':('match','game','player','players','playing','competition'),
+    'skill':('dribbling','dribble','skills','skill','ball','freestyle'),
+    'kick':('kick','kicking','penalty','shooting','shot'),
+    'goal':('goal','goalkeeper','goalie','net','scoring','penalty'),
+    'crowd':('crowd','fans','supporters','spectators','cheering'),
+    'fans':('fans','crowd','supporters','spectators','cheering'),
+    'training':('training','practice','exercise','workout'),
+    'stadium':('stadium','arena','pitch','field'),
+    'team':('team','players','training','match'),
+    'ball':('ball','soccer ball','football ball'),
+}
+_PIXABAY_RESULTS={}
+
+def pixabay_relevant(role,tags):
+    words=' '+normalize(tags)+' '
+    if any(' '+x+' ' in words for x in ('american football','rugby','nfl','fifa game','video game','animation','animated','cartoon','logo','illustration','3d render')):
+        return False
+    return any(' '+x+' ' in words for x in ('soccer','football')) and any(
+        ' '+x+' ' in words for x in PIXABAY_ROLE_TAGS[role])
+
+def search_pixabay(role,need,used,hashes):
+    key=os.environ.get('PIXABAY_API_KEY','').strip()
+    if not key:return None
+    import requests
+    import assistant_stadium_short as stock
+    for query in PIXABAY_ROLE_QUERIES[role]:
+        try:
+            if query not in _PIXABAY_RESULTS:
+                response=requests.get('https://pixabay.com/api/videos/',params={
+                    'key':key,'q':query,'video_type':'film','category':'sports',
+                    'safesearch':'true','per_page':30,'min_width':720,'min_height':720},timeout=20)
+                if response.status_code!=200:
+                    print('Pixabay search HTTP status:',response.status_code,flush=True)
+                    return None
+                _PIXABAY_RESULTS[query]=response.json().get('hits',[])
+            items=_PIXABAY_RESULTS[query]
+        except Exception as e:
+            print('Pixabay search unavailable:',type(e).__name__,flush=True)
+            return None
+        for item in items:
+            ident=str(item.get('id',''))
+            file_id='pixabay:'+ident
+            page=item.get('pageURL','')
+            if not ident.isdigit() or file_id in used or urllib.parse.urlsplit(page).hostname not in {'pixabay.com','www.pixabay.com'}:continue
+            if not pixabay_relevant(role,item.get('tags','')) or item.get('duration',0)<minimum_source_seconds(need):continue
+            if item.get('type') not in (None,'film'):continue
+            files=list(item.get('videos',{}).values())
+            files.sort(key=lambda f:(0 if (not PORTRAIT or (f.get('height') or 0)>(f.get('width') or 0)) else 1,abs((f.get('width') or 0)*(f.get('height') or 0)-1920*1080)))
+            for f in files:
+                link=f.get('url','');parsed=urllib.parse.urlsplit(link)
+                w,h=f.get('width') or 0,f.get('height') or 0
+                if parsed.scheme!='https' or parsed.hostname not in {'cdn.pixabay.com','videos.pixabay.com'} or not parsed.path.lower().endswith('.mp4'):continue
+                if min(w,h)<680 or (not PORTRAIT and not landscape_dimensions(w,h)) or f.get('size',0)>110*1024*1024:continue
+                target=WORK/('pixabay_'+ident+'.mp4')
+                try:
+                    stock.download(link,target,limit=110*1024*1024)
+                    stream=next(s for s in p.probe(target)['streams'] if s['codec_type']=='video')
+                    digest=hashlib.sha256(target.read_bytes()).hexdigest()
+                    length=p.duration(target)
+                    if min(stream['width'],stream['height'])<680 or (not PORTRAIT and not landscape_source(target)) or digest in hashes or length<minimum_source_seconds(need) or not has_motion(target,min(need,length-.15)):
+                        target.unlink(missing_ok=True)
+                        continue
+                    used.add(file_id);hashes.add(digest)
+                    print('Verified Pixabay moving clip:',file_id,role,flush=True)
+                    return target,{'file':file_id,'author':item.get('user') or 'Pixabay contributor','license':'Pixabay Content License','license_url':'https://pixabay.com/service/license-summary/','page':page,'sha256':digest,'category':role,'note':'Illustrative football footage, not the historical match.'}
+                except Exception as e:
+                    target.unlink(missing_ok=True)
+                    print('Pixabay candidate rejected:',file_id,type(e).__name__,flush=True)
+    return None
+
 def find_context(scene,min_seconds,used,hashes):
     cat=scene.get('context_category')
     if not cat: raise RuntimeError('No approved context category')
+    # Prefer fresh portrait stock for Shorts when Pixabay is available.
+    if PORTRAIT:
+        found=search_pixabay(cat,min_seconds,used,hashes)
+        if found:return found
     # Use the existing assistant's curated pool, excluding IDs from its previous stadium short.
     import assistant_stadium_short as stock
     previous={'31472382','8939228','40059252','32175871'}  # actual clips in previous stadium preview
@@ -155,6 +243,9 @@ def find_context(scene,min_seconds,used,hashes):
     found=search_stock(cat,min_seconds,used|previous,hashes)
     if found:
         used.add(found[1]['file']);return found
+    if not PORTRAIT:
+        found=search_pixabay(cat,min_seconds,used,hashes)
+        if found:return found
     generic={
         'crowd':('football supporters','supporters'),'fans':('football fans','fans'),
         'match':('association football match','football'),'training':('football training','training'),
@@ -422,7 +513,7 @@ async def produce(fmt,value,smoke=False):
         elif credit.get('license')=='Pexels License':
             footage_credit_lines.append(f"{credit.get('author','Pexels contributor')} | {credit.get('page','')}")
         else:footage_credit_lines.append(f"{credit.get('author','')} | {credit.get('license','')} | {credit.get('page','')}")
-    desc=title+'\n\nIndependent football documentary. Historical photographs are credited and animated; original fact graphics are labeled. No claim of original moving match footage. Watch and share your favorite moment in the comments.\n\nSources:\n'+'\n'.join(sources)+'\n\nFootage credits:\n'+'\n'.join(footage_credit_lines)+'\nPexels footage license: https://www.pexels.com/license/'+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
+    desc=title+'\n\nIndependent football documentary. Footage is illustrative unless specifically identified as archival. Historical photographs and original graphics, where used, are credited and labeled. No claim of original moving match footage. Watch and share your favorite moment in the comments.\n\nSources:\n'+'\n'.join(sources)+'\n\nFootage credits:\n'+'\n'.join(footage_credit_lines)+'\nStock footage licenses: https://www.pexels.com/license/ and https://pixabay.com/service/license-summary/'+'\n\n#WorldCup #FootballHistory'+(' #Shorts' if portrait else '')
     if music_credit: desc+='\nMusic: '+music_credit['title']+' / '+music_credit['author']+' / '+music_credit['license']+' '+music_credit['license_url']+' / '+music_credit['page']
     p.write(OUT/'music_credit.json',music_credit)
     if not smoke and len(desc.encode('utf-8'))>5000:raise RuntimeError('Credits exceed YouTube description limit')

@@ -20,6 +20,14 @@ class SafetyTests(unittest.TestCase):
     def test_exhaustion_stops(self):
         with patch.object(v.p,'read',return_value={'previous_short_previews':list(v.SHORTS)}):
             with self.assertRaises(RuntimeError):v.select_short('auto')
+    def test_pixabay_role_filter(self):
+        self.assertTrue(v.pixabay_relevant('kick','soccer, kicking, ball'))
+        self.assertTrue(v.pixabay_relevant('goal','football, goal, goalkeeper'))
+        self.assertFalse(v.pixabay_relevant('goal','soccer, stadium, crowd'))
+        self.assertFalse(v.pixabay_relevant('kick','american football, kick'))
+        self.assertFalse(v.pixabay_relevant('goal','soccer, goal, animation'))
+        with patch.dict(v.os.environ,{'PIXABAY_API_KEY':''}):
+            self.assertIsNone(v.search_pixabay('goal',5,set(),set()))
     def test_title_match(self):
         self.assertTrue(v.match_title('Estadio Azteca.webm',['azteca']))
         self.assertFalse(v.match_title('Stadium concert.webm',['azteca']))
