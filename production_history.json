@@ -16,7 +16,8 @@
     "16-stadiums",
     "39-days",
     "16-stadiums-cinematic-v2",
-    "1994-first-penalty-final"
+    "1994-first-penalty-final",
+    "2022-mbappe-final-hat-trick"
   ],
   "note": "Previously produced ideas and videos are blocked even when a title changes; these records do not claim YouTube publication. The 48-team reference was manually supplied by the owner.",
   "previous_video_ids": [
@@ -126,13 +127,21 @@
     "WK 74, Nederland tegen Argentinie 4-0 Krol (l) heeft uitgehaald voor tweede doe, Bestanddeelnr 927-2820.jpg",
     "WK 74, Nederland tegen Argentinie 4-0 nr 8, 10 Nederlands elftal, Bestanddeelnr 927-2836.jpg",
     "Wereldkampioenschap voetbal 1974 in Munchen supporters omhelsen Duitse spelers, Bestanddeelnr 254-9556.jpg",
-    "Wereldkampioenschap voetbal 1974 in Munchen supporters omhelsen Duitse spelers, Bestanddeelnr 254-9557.jpg"
+    "Wereldkampioenschap voetbal 1974 in Munchen supporters omhelsen Duitse spelers, Bestanddeelnr 254-9557.jpg",
+    "pixabay:103462",
+    "pixabay:10783",
+    "pixabay:147704",
+    "pixabay:201013",
+    "pixabay:223067",
+    "pixabay:27070"
   ],
   "previous_video_hashes": [
     "04d5a9b3a68d0c3e4eee6a4aba34b8e5d8ec6303f5755778f0d4dfc4f0f76274",
     "05ef65feb4c579a4cb06de92a917299ae208e9bad1b6224abbcaae789436fadb",
+    "09ad2efce0beb3c0494b6c4d050c7ae87cb274037afad2ab8dbc384ea4f1a6da",
     "0ce2ffd063443516c984da80f514820fb4da662107b6f61a0eb3b6d221faad4f",
     "1217bd8c0c59ff784dd5031f8fb84f0d509844d9cf9aefce4964de7ac6ed96f3",
+    "180cae94f2eb0c67d6110cc622fbb74d3e3dd95deee66910531c99ae2ab0e2f3",
     "183a565c0ebe2e06cd7541c4e3ac742e54ee9acc9acba951b272296946df1557",
     "1a524de1b2db095bc8430b53ac51dac38465ab3fe150100057aef75ffa3c05ac",
     "1b6e2ddcca9b2de831c16a55e178b1a6b9336c3d6fc62e8dcb132f09051f2692",
@@ -162,6 +171,8 @@
     "5a0772761ce5aac87f0c6f0d5acc12b2add0d2deb90abff3ea363f32d4b56a6f",
     "5b1163cb857370eed2d583365369747af7f705060bf6870fb1359b8ec894f860",
     "5c3bef1f1128212232c2d1d35b7debcb6b5ba4bf55cdc77bc9d50b89b9af6f81",
+    "5d2bf072f0a87a8a24bddb47141265c982e2c56a2aa0ada02be3e0dac3c1451a",
+    "5ff85ac34c5ded1cba1f9551efc725b80e85ab862a61d0967e3ac1f84c2903e4",
     "61b398aa83a12dede315bb3fb27baef442ea269d9a8f48b2ee4d90e2db67a4c1",
     "64f944d7a2da16fc951870a3f359864b2a6273eb3c43b94f3c4632c2c51cb653",
     "66404007a46aeb8021d1c4adc267cd21f5844b4e8325606c6c30a4ae134730f6",
@@ -209,6 +220,7 @@
     "d2fd08fa86085012156cd284b1a237dff1b75fe357a1478c84bfced6e6204a87",
     "d434fee386981d704627442d81f759e0a65a9a6bba5f1feec52b76b0ab317646",
     "d5d053a1538e3f30fa934549b341fcbd1502afbdc0128d9f998a2ac438f93741",
+    "d7f6714ad927d4d6d718ceba82c66069a3cc5a2809dfcf93e7ea80b3c72510d0",
     "dd7c42b1abc92fd64df893b855690a30e04ac00873f995a99dd6c30c59b93724",
     "dd7e2e3c86b4bc84be54d92d9c7d3984158dd01740282342863de9945a339de9",
     "e14cb84d16435e078c5dcd698cc8cc86b08f66a99f9d21f6c749d042bf299942",
@@ -221,12 +233,14 @@
     "e9e9f28ed77931ffb657e7087deb2f1daaf792b49e26dcfcec22711cb556d189",
     "ef2b03c05dece413327f17f66dbc4d5d1951842ab8f6c58d1f1b92ac510a20af",
     "eff02d1e6644d3177bf4f8cba85617267731abbbd4ef9b178a2c328a60080425",
+    "f1b00f486d95a1e9bcab5ab7f4176e88ba3b50df516c8253a8e27b13fd7ff298",
     "f40d9f870426a8fb9f7cb9b92dbd9cbc0170158ab666cce28ef3c75896889278",
     "f6947f3d1dc828ecaec452bef26a44be39db0dead0435cbae25143f46ad30a2f",
     "ff2f4f65cb4eeaa12281059642c61c6cbec5a1e441fe17470437d9d5b3581998"
   ],
   "previous_short_ideas": [
     "1994-final-penalty-shootout",
+    "2022-mbappe-final-hat-trick",
     "2026-expanded-format",
     "2026-host-stadium-count",
     "2026-schedule-match-count"
