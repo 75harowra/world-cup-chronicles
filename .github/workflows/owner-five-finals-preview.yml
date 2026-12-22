@@ -1,0 +1,44 @@
+name: World Cup Chronicles - Five Greatest Finals 5m30s preview
+on:
+  push:
+    branches: ['owner-five-finals-preview-20261222']
+    paths: ['five_finals_preview.py', '.github/workflows/owner-five-finals-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-cup-chronicles-five-finals-oneoff
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install free production tools
+        run: |
+          python -m pip install 'edge-tts>=7.0,<8' 'Pillow>=11,<13' numpy
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Build owner-script archival documentary
+        run: |
+          python -m py_compile five_finals_preview.py
+          python -u five_finals_preview.py
+      - name: Save actual verified video for owner review (no publishing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: World-Cup-Five-Greatest-Finals-5m30s-review-${{ github.run_id }}
+          path: five_finals_output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save diagnostics if rendering failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Five-finals-diagnostics
+          path: five_finals_output/*.json
+          if-no-files-found: ignore
+          retention-days: 7
