@@ -35,8 +35,12 @@ jobs:
           from pathlib import Path
           p=Path('editorial_catalog.json')
           d=json.loads(p.read_text())
-          d['shorts']['2026-match-count-owner-20261222']=json.loads("{\"title\":\"104 Matches?! The Biggest World Cup Ever #Shorts\",\"idea\":\"2026-match-count-owner-script-revision-20261222\",\"sources\":[\"https://inside.fifa.com/organisation/media-releases/world-cup-2026-numbers-unprecedented-operation-behind-biggest-sporting-event-history\",\"https://inside.fifa.com/organisation/president/news/gianni-infantino-world-cup-2026-reaction-records\",\"https://resources.qa.fifa.com/tournament-organisation/world-cup-2022-in-numbers/fifa-world-cup-qatar-2022-at-a-glance\"],\"scenes\":[{\"heading\":\"104 MATCHES?!\",\"accent\":\"THE BIGGEST WORLD CUP EVER\",\"narration\":\"One hundred and four matches?! The twenty twenty-six World Cup was the biggest ever. Qatar twenty twenty-two had only sixty-four matches.\",\"visual_categories\":[\"stadium\",\"match\"]},{\"heading\":\"64 → 104\",\"accent\":\"48 TEAMS • 39 DAYS\",\"narration\":\"But with forty-eight teams, twenty twenty-six jumped to one hundred and four matches in just thirty-nine days.\",\"visual_categories\":[\"team\",\"crowd\"]},{\"heading\":\"+40 MATCHES\",\"accent\":\"FINAL • JULY 19\",\"narration\":\"That was forty extra matches, and the final was on July nineteenth. Could your team survive this marathon? Subscribe for more twenty twenty-six World Cup facts.\",\"visual_categories\":[\"match\",\"fans\"]}]}")
+          d['shorts']['2026-match-count-owner-50s-20261222']=json.loads("{\"title\":\"104 Matches?! The Biggest World Cup Ever #Shorts\",\"idea\":\"2026-match-count-owner-script-50s-20261222\",\"sources\":[\"https://inside.fifa.com/organisation/media-releases/world-cup-2026-numbers-unprecedented-operation-behind-biggest-sporting-event-history\",\"https://inside.fifa.com/organisation/president/news/gianni-infantino-world-cup-2026-reaction-records\",\"https://resources.qa.fifa.com/tournament-organisation/world-cup-2022-in-numbers/fifa-world-cup-qatar-2022-at-a-glance\"],\"scenes\":[{\"heading\":\"104 MATCHES?!\",\"accent\":\"THE BIGGEST WORLD CUP EVER\",\"narration\":\"One hundred and four matches?! The twenty twenty-six World Cup was the biggest ever. Qatar twenty twenty-two had only sixty-four matches.\",\"visual_categories\":[\"stadium\",\"match\"]},{\"heading\":\"32 → 48 TEAMS\",\"accent\":\"A RECORD EXPANSION\",\"narration\":\"For the first time, forty-eight teams competed instead of thirty-two. That gave sixteen more nations a place on football's biggest stage.\",\"visual_categories\":[\"team\",\"fans\"]},{\"heading\":\"39 DAYS\",\"accent\":\"104 MATCHES\",\"narration\":\"But with forty-eight teams, twenty twenty-six jumped to one hundred and four matches in just thirty-nine days, across Canada, Mexico and the United States.\",\"visual_categories\":[\"stadium\",\"crowd\"]},{\"heading\":\"+40 MATCHES\",\"accent\":\"FINAL • JULY 19\",\"narration\":\"That was forty extra matches, with a new round of thirty-two before the last sixteen. The final was on July nineteenth.\",\"visual_categories\":[\"match\",\"kick\"]},{\"heading\":\"COULD YOUR TEAM SURVIVE?\",\"accent\":\"WORLD CUP CHRONICLES\",\"narration\":\"More football, more pressure, and one champion. Could your team survive this marathon? Tell us in the comments, and subscribe for more twenty twenty-six World Cup facts.\",\"visual_categories\":[\"goal\",\"fans\"]}]}")
           p.write_text(json.dumps(d,indent=2))
+          engine=Path('video_assistant.py')
+          current=engine.read_text()
+          assert current.count('seconds=30 if portrait else 240')==1
+          engine.write_text(current.replace('seconds=30 if portrait else 240','seconds=50 if portrait else 240'))
           PY
       - name: Prepare licensed moving-video package
         env:
@@ -44,7 +48,7 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           FORMAT: short
-          TOPIC: 2026-match-count-owner-20261222
+          TOPIC: 2026-match-count-owner-50s-20261222
         run: python video_assistant.py --format "$FORMAT" --topic "$TOPIC"
       - name: Verify actual narration
         run: python verify_video_assistant.py
