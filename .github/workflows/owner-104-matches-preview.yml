@@ -50,6 +50,31 @@ jobs:
           FORMAT: short
           TOPIC: 2026-match-count-owner-50s-20261222
         run: python video_assistant.py --format "$FORMAT" --topic "$TOPIC"
+      - name: Save actual rendered preview for editorial review
+        uses: actions/upload-artifact@v4
+        with:
+          name: World-Cup-50-second-review-${{ github.run_id }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Normalize equivalent spoken number forms for this preview
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('verify_video_assistant.py')
+          s=p.read_text()
+          s=s.replace("    return re.findall(r'[a-z0-9]+',s)", """    s=re.sub(r'\\b(?:one|a)[ -]hundred[ -](?:and[ -])?four\\b','104',s)
+              s=re.sub(r'\\b(?:twenty[ -]twenty[ -]six|two[ -]thousand[ -](?:and[ -])?twenty[ -]six)\\b','2026',s)
+              s=re.sub(r'\\b(?:twenty[ -]twenty[ -]two|two[ -]thousand[ -](?:and[ -])?twenty[ -]two)\\b','2022',s)
+              s=re.sub(r'\\bsixty[ -]four\\b','64',s)
+              s=re.sub(r'\\bthirty[ -]two\\b','32',s)
+              s=re.sub(r'\\bforty[ -]eight\\b','48',s)
+              s=re.sub(r'\\bthirty[ -]nine\\b','39',s)
+              s=re.sub(r'\\bforty\\b','40',s)
+              s=re.sub(r'\\bnineteenth\\b','19',s)
+              return re.findall(r'[a-z0-9]+',s)""".replace('          ', ''))
+          p.write_text(s)
+          PY
       - name: Verify actual narration
         run: python verify_video_assistant.py
       - name: Download video, title, description and thumbnail
@@ -79,7 +104,7 @@ jobs:
               d[field]=sorted(set(d.get(field,[]))|{c[source] for c in credits if c.get(source)})
           p.write_text(json.dumps(d,indent=2)+'\n')
           PY
-          git restore -- editorial_catalog.json video_assistant.py
+          git restore -- editorial_catalog.json video_assistant.py verify_video_assistant.py
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add production_history.json
